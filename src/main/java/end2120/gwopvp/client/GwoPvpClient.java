@@ -172,7 +172,8 @@ public final class GwoPvpClient {
         }
         int color = enemy ? 0xFF4545 : 0x4FA3FF;
         if (ClientState.myTeam < 0 && ClientState.mode.teams) color = team == 0 ? 0x4FA3FF : 0xFF4545;
-        e.setContent(Component.literal(p.getGameProfile().getName()).withStyle(s -> s.withColor(TextColor.fromRgb(color))));
+        final int rgb = color;
+        e.setContent(Component.literal(p.getGameProfile().getName()).withStyle(s -> s.withColor(TextColor.fromRgb(rgb))));
         e.setCanRender(TriState.TRUE);
     }
 
