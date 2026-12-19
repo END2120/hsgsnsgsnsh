@@ -34,6 +34,9 @@ public final class GamePlayer {
     public UUID headshotBy;
     public long headshotTick = -100;
     public boolean teamPicked;
+    /** Last weapon hit received (fallback kill credit). */
+    public UUID lastHitBy;
+    public long lastHitTick = -100;
 
     public GamePlayer(UUID id, String name) {
         this.id = id;

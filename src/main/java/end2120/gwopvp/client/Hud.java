@@ -219,7 +219,8 @@ public final class Hud {
             int w = 120, y = cy + 26;
             g.drawCenteredString(f, label, cx, y - 11, WHITE);
             g.fill(cx - w / 2 - 1, y - 1, cx + w / 2 + 1, y + 5, 0x90000000);
-            g.fill(cx - w / 2, y, cx - w / 2 + (int) (w * Mth.clamp(ClientState.progress, 0f, 1f)), y + 4, YELLOW);
+            float prog = ClientState.progress + (System.currentTimeMillis() - ClientState.receivedAt) / 50f / 200f;
+            g.fill(cx - w / 2, y, cx - w / 2 + (int) (w * Mth.clamp(prog, 0f, 1f)), y + 4, YELLOW);
             g.drawCenteredString(f, Overlay.tr("gwopvp.hud.jump_cancel"), cx, y + 8, 0xFFB0B0B0);
         } else if (ClientState.phase == ClientState.PHASE_PLAYING && ClientState.mode == Mode.SEARCH_AND_DESTROY && mc.player != null) {
             String hint = null;

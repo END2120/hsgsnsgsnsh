@@ -330,6 +330,7 @@ public final class Game {
         }
         final boolean firstRound = first;
         schedule(FADE_OUT, () -> {
+            if (phase != Phase.PREPARE) return; // stopped meanwhile
             placeEveryone();
             if (mode == Mode.SEARCH_AND_DESTROY) spawnBomb();
             phase = Phase.COUNTDOWN;
@@ -396,6 +397,9 @@ public final class Game {
                 if (--phaseLeft <= 0) {
                     finish();
                     return;
+                }
+                if (phaseLeft == FADE_OUT) {
+                    for (ServerPlayer sp : server.getPlayerList().getPlayers()) if (players.containsKey(sp.getUUID())) sendFade(sp);
                 }
             }
         }
@@ -1062,6 +1066,10 @@ public final class Game {
     public void onHeadshotHit(ServerPlayer victim, Entity attacker, boolean headshot) {
         GamePlayer v = players.get(victim.getUUID());
         if (v == null) return;
+        if (attacker instanceof ServerPlayer && attacker != victim) {
+            v.lastHitBy = attacker.getUUID();
+            v.lastHitTick = tick;
+        }
         if (headshot && attacker != null) {
             v.headshotBy = attacker.getUUID();
             v.headshotTick = tick;
@@ -1085,6 +1093,10 @@ public final class Game {
         v.boostUntil = -1;
         Entity e = src.getEntity();
         ServerPlayer killer = e instanceof ServerPlayer k && k != victim ? k : null;
+        if (killer == null && e == null && v.lastHitBy != null && tick - v.lastHitTick <= 2) {
+            // GWO weapon damage that reached us without an attributed entity
+            killer = server.getPlayerList().getPlayer(v.lastHitBy);
+        }
         GamePlayer kg = killer == null ? null : players.get(killer.getUUID());
         if (kg != null && kg.participant && enemies(kg, v)) {
             boolean headshot = killer.getUUID().equals(v.headshotBy) && tick - v.headshotTick <= 3;
