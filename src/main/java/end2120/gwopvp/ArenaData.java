@@ -46,6 +46,11 @@ public final class ArenaData extends SavedData {
 
     private static final SavedData.Factory<ArenaData> FACTORY = new SavedData.Factory<>(ArenaData::new, ArenaData::load, null);
 
+    /** PvP features switched on for this world. */
+    public static boolean enabled(MinecraftServer server) {
+        return server != null && get(server).settings.enabled;
+    }
+
     public static ArenaData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "gwopvp_arena");
     }

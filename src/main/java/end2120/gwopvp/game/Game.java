@@ -117,6 +117,7 @@ public final class Game {
 
     public static Component start(MinecraftServer server) {
         if (current != null) return Component.translatable("gwopvp.msg.already_running");
+        if (!ArenaData.enabled(server)) return Component.translatable("gwopvp.msg.disabled");
         ArenaData data = ArenaData.get(server);
         PvpSettings settings = data.settings.copy();
         settings.clamp();

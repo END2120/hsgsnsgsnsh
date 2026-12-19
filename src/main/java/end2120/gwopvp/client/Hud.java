@@ -20,7 +20,7 @@ public final class Hud {
 
     public static void render(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
-        if (!ClientState.active || mc.options.hideGui || mc.player == null) return;
+        if (!ClientState.pvpOn() || !ClientState.active || mc.options.hideGui || mc.player == null) return;
         if (ClientState.phase == ClientState.PHASE_TEAM_SELECT) return;
         statusPanel(g, mc);
         if (ClientState.mode == Mode.SEARCH_AND_DESTROY || ClientState.mode == Mode.GUN_FIGHT) topCenter(g, mc);
@@ -248,7 +248,7 @@ public final class Hud {
     // ------------------------------------------------------------------ scoreboard (TAB)
     public static void renderScoreboard(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
-        if (!ClientState.active || !mc.options.keyPlayerList.isDown() || ClientState.phase == ClientState.PHASE_TEAM_SELECT) return;
+        if (!ClientState.pvpOn() || !ClientState.active || !mc.options.keyPlayerList.isDown() || ClientState.phase == ClientState.PHASE_TEAM_SELECT) return;
         Font f = mc.font;
         int w = Math.min(380, g.guiWidth() - 20);
         int x0 = g.guiWidth() / 2 - w / 2;

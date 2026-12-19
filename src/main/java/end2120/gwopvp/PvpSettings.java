@@ -10,6 +10,8 @@ import net.minecraft.util.Mth;
 
 /** Admin-editable match settings. Stored with the world and sent to clients as NBT. */
 public final class PvpSettings {
+    /** Master switch. Off: no matches, normal GWO rules (attachments need to be owned). */
+    public boolean enabled = true;
     public Mode mode = Mode.DEATHMATCH;
     public int timeLimit = 600;          // seconds
     public int players = 0;              // per team (FFA: total); 0 = automatic
@@ -60,6 +62,7 @@ public final class PvpSettings {
 
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
+        t.putBoolean("enabled", enabled);
         t.putString("mode", mode.name());
         t.putInt("time", timeLimit);
         t.putInt("players", players);
@@ -82,6 +85,7 @@ public final class PvpSettings {
     public static PvpSettings load(CompoundTag t) {
         PvpSettings s = new PvpSettings();
         if (t == null || t.isEmpty()) return s;
+        if (t.contains("enabled")) s.enabled = t.getBoolean("enabled");
         s.mode = parse(Mode.class, t.getString("mode"), Mode.DEATHMATCH);
         s.timeLimit = t.contains("time") ? t.getInt("time") : s.timeLimit;
         s.players = t.getInt("players");

@@ -137,5 +137,9 @@
   "gwopvp.msg.marker_selected": "選択中: %s",
   "gwopvp.msg.marker_set": "%s を %s に設置しました",
   "gwopvp.msg.marker_removed": "%s を削除しました",
-  "gwopvp.msg.no_permission": "管理者のみ実行できます"
+  "gwopvp.msg.no_permission": "管理者のみ実行できます",
+  "gwopvp.settings.enabled": "PvP機能",
+  "gwopvp.msg.disabled": "このワールドではPvP機能がオフです (/gwopvp on)",
+  "gwopvp.msg.enabled": "GWO PvP をオンにしました",
+  "gwopvp.msg.now_disabled": "GWO PvP をオフにしました (通常のGWOとして遊べます)"
 }

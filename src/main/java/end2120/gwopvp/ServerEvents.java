@@ -69,6 +69,7 @@ public final class ServerEvents {
     public static void login(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer sp)) return;
         MarkerItem.syncMarkers(sp);
+        Net.syncEnabled(sp);
         if (Game.current != null) {
             Game.current.onLogin(sp);
         } else {

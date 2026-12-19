@@ -137,5 +137,9 @@
   "gwopvp.msg.marker_selected": "Selected: %s",
   "gwopvp.msg.marker_set": "%s set at %s",
   "gwopvp.msg.marker_removed": "%s removed",
-  "gwopvp.msg.no_permission": "Only admins can do that"
+  "gwopvp.msg.no_permission": "Only admins can do that",
+  "gwopvp.settings.enabled": "PvP features",
+  "gwopvp.msg.disabled": "PvP is turned off in this world (/gwopvp on)",
+  "gwopvp.msg.enabled": "GWO PvP turned ON",
+  "gwopvp.msg.now_disabled": "GWO PvP turned OFF - normal GWO play"
 }

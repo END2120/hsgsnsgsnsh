@@ -44,7 +44,8 @@ public final class Net {
     public static volatile BiConsumer<String, CompoundTag> clientHandler = (k, d) -> {};
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("1");
+        // optional: clients with this mod can still join servers without it (and the other way round)
+        PayloadRegistrar r = e.registrar("1").optional();
         r.playToClient(ToClient.TYPE, ToClient.CODEC, (p, ctx) -> ctx.enqueueWork(() -> clientHandler.accept(p.kind(), p.data())));
         r.playToServer(ToServer.TYPE, ToServer.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) ServerNet.handle(sp, p.kind(), p.data());
@@ -52,11 +53,23 @@ public final class Net {
     }
 
     public static void send(ServerPlayer player, String kind, CompoundTag data) {
+        if (player.connection == null || !player.connection.hasChannel(ToClient.TYPE)) return;
         PacketDistributor.sendToPlayer(player, new ToClient(kind, data));
     }
 
     public static void sendAll(MinecraftServer server, String kind, CompoundTag data) {
-        PacketDistributor.sendToAllPlayers(new ToClient(kind, data));
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) send(sp, kind, data);
+    }
+
+    /** Tells clients whether PvP features are on in this world. */
+    public static void syncEnabled(ServerPlayer sp) {
+        CompoundTag t = new CompoundTag();
+        t.putBoolean("enabled", end2120.gwopvp.ArenaData.enabled(sp.server));
+        send(sp, "pvp", t);
+    }
+
+    public static void syncEnabled(MinecraftServer server) {
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) syncEnabled(sp);
     }
 
     public static void toServer(String kind, CompoundTag data) {

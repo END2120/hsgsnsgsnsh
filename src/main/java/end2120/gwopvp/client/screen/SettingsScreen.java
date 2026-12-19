@@ -27,7 +27,7 @@ public final class SettingsScreen extends Screen {
     final List<String[]> perks = new ArrayList<>();   // id, translation key
     private RowList list;
     private final List<NumberControl> numbers = new ArrayList<>();
-    private Button modeButton, teamModeButton, perkLimitButton, boostButton, healButton;
+    private Button enabledButton, modeButton, teamModeButton, perkLimitButton, boostButton, healButton;
     private EditBox teamA, teamB;
 
     public SettingsScreen(CompoundTag t) {
@@ -47,6 +47,12 @@ public final class SettingsScreen extends Screen {
         numbers.clear();
         int rowW = Math.min(width - 20, 340);
         list = new RowList(minecraft, width, height - 64, 28, 24, rowW);
+
+        enabledButton = Button.builder(Component.empty(), b -> {
+            s.enabled = !s.enabled;
+            refresh();
+        }).build();
+        list.add(Component.translatable("gwopvp.settings.enabled"), null, ONE, enabledButton);
 
         modeButton = Button.builder(Component.empty(), b -> {
             s.mode = Mode.byOrdinal(s.mode.ordinal() + 1);
@@ -142,6 +148,7 @@ public final class SettingsScreen extends Screen {
 
     private void refresh() {
         s.clamp();
+        enabledButton.setMessage(onOff(s.enabled));
         modeButton.setMessage(Component.translatable(s.mode.key()));
         teamModeButton.setMessage(Component.translatable(s.mode.teams ? s.teamMode.key() : "gwopvp.settings.na"));
         perkLimitButton.setMessage(Component.translatable(s.perkLimit.key()));

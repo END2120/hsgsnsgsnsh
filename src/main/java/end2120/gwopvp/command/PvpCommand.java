@@ -18,6 +18,16 @@ public final class PvpCommand {
         return src.getEntity() instanceof ServerPlayer sp && GwoPvp.isAdmin(sp);
     }
 
+    private static int toggle(CommandSourceStack src, boolean on) {
+        end2120.gwopvp.ArenaData data = end2120.gwopvp.ArenaData.get(src.getServer());
+        boolean was = data.settings.enabled;
+        data.settings.enabled = on;
+        data.setDirty();
+        if (was != on) ServerNet.applyEnabled(src.getServer(), on);
+        src.sendSuccess(() -> Component.translatable(on ? "gwopvp.msg.enabled" : "gwopvp.msg.now_disabled"), true);
+        return 1;
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("gwopvp")
                 .requires(PvpCommand::admin)
@@ -35,6 +45,8 @@ public final class PvpCommand {
                     c.getSource().sendSuccess(() -> msg, true);
                     return 1;
                 }))
+                .then(Commands.literal("on").executes(c -> toggle(c.getSource(), true)))
+                .then(Commands.literal("off").executes(c -> toggle(c.getSource(), false)))
                 .then(Commands.literal("teamset").executes(c -> {
                     ServerNet.openTeamSet(c.getSource().getPlayerOrException());
                     return 1;

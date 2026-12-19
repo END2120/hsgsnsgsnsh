@@ -19,6 +19,10 @@ public final class ClientState {
     private ClientState() {}
 
     public static boolean active;
+    /** World setting sent by the server; false until a server with this mod says otherwise. */
+    public static boolean serverEnabled;
+    /** The connected server has this mod (its network channel exists). */
+    public static boolean serverHasMod;
     public static Mode mode = Mode.DEATHMATCH;
     /** Server phase ordinal: 0 team select, 1 prepare, 2 countdown, 3 playing, 4 round end, 5 game end. */
     public static int phase;
@@ -124,9 +128,12 @@ public final class ClientState {
     }
 
     // ---------------------------------------------------------------- queries
-    public static boolean inMatch() { return active && myTeam >= 0; }
+    /** PvP features usable right now. Automatically off on servers / Essential worlds without this mod. */
+    public static boolean pvpOn() { return serverHasMod && serverEnabled; }
 
-    public static boolean frozen() { return active && frozenFlag; }
+    public static boolean inMatch() { return pvpOn() && active && myTeam >= 0; }
+
+    public static boolean frozen() { return pvpOn() && active && frozenFlag; }
 
     /** Remaining clock ticks, interpolated between updates. */
     public static float clockTicks() {

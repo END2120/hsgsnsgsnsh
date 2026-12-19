@@ -33,8 +33,10 @@ public final class ServerNet {
                 ArenaData data = ArenaData.get(sp.server);
                 PvpSettings s = PvpSettings.load(d);
                 s.clamp();
+                boolean was = data.settings.enabled;
                 data.settings = s;
                 data.setDirty();
+                if (was != s.enabled) applyEnabled(sp.server, s.enabled);
                 sp.displayClientMessage(Component.translatable("gwopvp.msg.settings_saved"), true);
             }
             case "teamset_save" -> {
@@ -123,7 +125,17 @@ public final class ServerNet {
         return Game.current != null ? Game.current.s : ArenaData.get(sp.server).settings;
     }
 
+    /** Turning PvP off ends a running match and tells every client. */
+    public static void applyEnabled(net.minecraft.server.MinecraftServer server, boolean enabled) {
+        if (!enabled && Game.current != null) Game.stop();
+        Net.syncEnabled(server);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.sendSystemMessage(Component.translatable(enabled ? "gwopvp.msg.enabled" : "gwopvp.msg.now_disabled"));
+        }
+    }
+
     public static void openLoadout(ServerPlayer sp) {
+        if (!ArenaData.enabled(sp.server)) return;
         Game g = Game.current;
         if (g != null && g.loadoutLocked()) {
             GamePlayer gp = Game.player(sp);
@@ -141,6 +153,7 @@ public final class ServerNet {
     }
 
     private static void saveLoadout(ServerPlayer sp, CompoundTag d) {
+        if (!ArenaData.enabled(sp.server)) return;
         Game g = Game.current;
         if (g != null && g.loadoutLocked() && Game.participant(sp)) return;
         PvpSettings s = activeSettings(sp);

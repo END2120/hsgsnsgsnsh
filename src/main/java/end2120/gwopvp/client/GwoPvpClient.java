@@ -48,6 +48,7 @@ public final class GwoPvpClient {
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::movement);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::screenInit);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::loggedOut);
+        NeoForge.EVENT_BUS.addListener(GwoPvpClient::loggedIn);
         NeoForge.EVENT_BUS.addListener(WorldRender::render);
     }
 
@@ -67,6 +68,14 @@ public final class GwoPvpClient {
         Minecraft mc = Minecraft.getInstance();
         switch (kind) {
             case "state" -> ClientState.update(t);
+            case "pvp" -> {
+                ClientState.serverHasMod = true;
+                ClientState.serverEnabled = t.getBoolean("enabled");
+                if (!ClientState.serverEnabled) {
+                    ClientState.reset();
+                    Overlay.reset();
+                }
+            }
             case "markers" -> ClientState.markers(t);
             case "settings" -> mc.setScreen(new SettingsScreen(t));
             case "teamset" -> mc.setScreen(new TeamSetScreen(t));
@@ -80,7 +89,20 @@ public final class GwoPvpClient {
         }
     }
 
+    /** Servers (or Essential hosts) without this mod: everything stays off. */
+    private static void loggedIn(ClientPlayerNetworkEvent.LoggingIn e) {
+        boolean has = e.getPlayer().connection.hasChannel(Net.ToClient.TYPE);
+        ClientState.serverHasMod = has;
+        if (!has) {
+            ClientState.serverEnabled = false;
+            ClientState.reset();
+            Overlay.reset();
+        }
+    }
+
     private static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
+        ClientState.serverHasMod = false;
+        ClientState.serverEnabled = false;
         ClientState.reset();
         Overlay.reset();
         ClientState.spawns.clear();
@@ -101,10 +123,10 @@ public final class GwoPvpClient {
         while (KeyBinds.LOADOUT.consumeClick()) {
             boolean locked = ClientState.active && ClientState.myTeam >= 0
                     && (ClientState.mode == end2120.gwopvp.Mode.SEARCH_AND_DESTROY || ClientState.mode == end2120.gwopvp.Mode.GUN_FIGHT);
-            if (!locked && mc.screen == null) Net.toServer("loadout_request", new CompoundTag());
+            if (!locked && mc.screen == null && ClientState.pvpOn()) Net.toServer("loadout_request", new CompoundTag());
         }
         boolean interact = mc.screen == null && KeyBinds.interactDown();
-        if (interact && !interactWasDown && ClientState.active && ClientState.mode == end2120.gwopvp.Mode.SEARCH_AND_DESTROY
+        if (interact && !interactWasDown && ClientState.pvpOn() && ClientState.active && ClientState.mode == end2120.gwopvp.Mode.SEARCH_AND_DESTROY
                 && ClientState.myTeam >= 0 && ClientState.action == 0) {
             Net.toServer("interact", new CompoundTag());
         }
@@ -155,12 +177,12 @@ public final class GwoPvpClient {
 
     // ------------------------------------------------------------------ vanilla layers
     private static void layerPre(RenderGuiLayerEvent.Pre e) {
-        if (ClientState.active && e.getName().equals(VanillaGuiLayers.TAB_LIST)) e.setCanceled(true);
+        if (ClientState.pvpOn() && ClientState.active && e.getName().equals(VanillaGuiLayers.TAB_LIST)) e.setCanceled(true);
     }
 
     // ------------------------------------------------------------------ name tags
     private static void nameTag(RenderNameTagEvent e) {
-        if (!ClientState.active || !(e.getEntity() instanceof Player p)) return;
+        if (!ClientState.pvpOn() || !ClientState.active || !(e.getEntity() instanceof Player p)) return;
         Minecraft mc = Minecraft.getInstance();
         if (p == mc.player) return;
         int team = ClientState.teamOf(p.getUUID());
