@@ -1,0 +1,53 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "gwopvp"
+version = "1.0.0"
+displayName = "GWO PvP"
+description = '''Call of Duty style multiplayer PvP for Guns Workshop Origins: Team Deathmatch, Free For All, Gunfight and Search & Destroy.
+GWO用のCoD風マルチプレイPvP。チームデスマッチ・フリーフォーオール・ガンファイト・サーチアンドデストロイ。
+Commands (admins): /gwopvp setting | start | stop | teamset
+Install on both the client and the server. / クライアントとサーバーの両方に導入してください。'''
+
+[[mixins]]
+config = "gwopvp.mixins.json"
+
+[[mixins]]
+config = "gwopvp.modernhud.mixins.json"
+
+[[dependencies.gwopvp]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.gwopvp]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.gwopvp]]
+modId = "gwo"
+type = "required"
+versionRange = "[1.1.2,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gwopvp]]
+modId = "gwo_infinite_ammo"
+type = "optional"
+versionRange = "[1.16,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gwopvp]]
+modId = "modernhud"
+type = "optional"
+versionRange = "[1.0,)"
+ordering = "AFTER"
+side = "CLIENT"

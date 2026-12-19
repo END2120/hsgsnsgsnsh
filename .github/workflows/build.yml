@@ -1,0 +1,73 @@
+name: Build GWO PvP
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle build --no-daemon 2>&1 | tee build.log
+      - name: Report compile errors 1-10
+        if: failure()
+        run: |
+          awk '/\.java:[0-9]+: error:/{if(e)print e; e=$0; n=0; next} e&&/^  symbol:|^  location:|^  required:|^  found:|^  reason:/{s=$0; gsub(/^ +/,"",s); e=e" | "s} END{if(e)print e}' build.log | sed -n '1,10p' | while IFS= read -r line; do
+            f=$(echo "$line" | sed -E 's#^.*/(src/[^:]+\.java):([0-9]+): error: (.*)$#\1#')
+            l=$(echo "$line" | sed -E 's#^.*\.java:([0-9]+): error: .*$#\1#')
+            m=$(echo "$line" | sed -E 's#^.*\.java:[0-9]+: error: (.*)$#\1#')
+            echo "::error file=$f,line=$l::$m"
+          done
+      - name: Report compile errors 11-20
+        if: failure()
+        run: |
+          awk '/\.java:[0-9]+: error:/{if(e)print e; e=$0; n=0; next} e&&/^  symbol:|^  location:|^  required:|^  found:|^  reason:/{s=$0; gsub(/^ +/,"",s); e=e" | "s} END{if(e)print e}' build.log | sed -n '11,20p' | while IFS= read -r line; do
+            f=$(echo "$line" | sed -E 's#^.*/(src/[^:]+\.java):([0-9]+): error: (.*)$#\1#')
+            l=$(echo "$line" | sed -E 's#^.*\.java:([0-9]+): error: .*$#\1#')
+            m=$(echo "$line" | sed -E 's#^.*\.java:[0-9]+: error: (.*)$#\1#')
+            echo "::error file=$f,line=$l::$m"
+          done
+      - name: Report compile errors 21-30
+        if: failure()
+        run: |
+          awk '/\.java:[0-9]+: error:/{if(e)print e; e=$0; n=0; next} e&&/^  symbol:|^  location:|^  required:|^  found:|^  reason:/{s=$0; gsub(/^ +/,"",s); e=e" | "s} END{if(e)print e}' build.log | sed -n '21,30p' | while IFS= read -r line; do
+            f=$(echo "$line" | sed -E 's#^.*/(src/[^:]+\.java):([0-9]+): error: (.*)$#\1#')
+            l=$(echo "$line" | sed -E 's#^.*\.java:([0-9]+): error: .*$#\1#')
+            m=$(echo "$line" | sed -E 's#^.*\.java:[0-9]+: error: (.*)$#\1#')
+            echo "::error file=$f,line=$l::$m"
+          done
+      - name: Report compile errors 31-40
+        if: failure()
+        run: |
+          awk '/\.java:[0-9]+: error:/{if(e)print e; e=$0; n=0; next} e&&/^  symbol:|^  location:|^  required:|^  found:|^  reason:/{s=$0; gsub(/^ +/,"",s); e=e" | "s} END{if(e)print e}' build.log | sed -n '31,40p' | while IFS= read -r line; do
+            f=$(echo "$line" | sed -E 's#^.*/(src/[^:]+\.java):([0-9]+): error: (.*)$#\1#')
+            l=$(echo "$line" | sed -E 's#^.*\.java:([0-9]+): error: .*$#\1#')
+            m=$(echo "$line" | sed -E 's#^.*\.java:[0-9]+: error: (.*)$#\1#')
+            echo "::error file=$f,line=$l::$m"
+          done
+      - name: Report compile errors 41-50
+        if: failure()
+        run: |
+          awk '/\.java:[0-9]+: error:/{if(e)print e; e=$0; n=0; next} e&&/^  symbol:|^  location:|^  required:|^  found:|^  reason:/{s=$0; gsub(/^ +/,"",s); e=e" | "s} END{if(e)print e}' build.log | sed -n '41,50p' | while IFS= read -r line; do
+            f=$(echo "$line" | sed -E 's#^.*/(src/[^:]+\.java):([0-9]+): error: (.*)$#\1#')
+            l=$(echo "$line" | sed -E 's#^.*\.java:([0-9]+): error: .*$#\1#')
+            m=$(echo "$line" | sed -E 's#^.*\.java:[0-9]+: error: (.*)$#\1#')
+            echo "::error file=$f,line=$l::$m"
+          done
+      - name: Report gradle failure
+        if: failure()
+        run: |
+          grep -E 'What went wrong|^> |Caused by|error:|Exception' build.log | grep -v '\.java:[0-9]*: error' | head -10 | while IFS= read -r line; do echo "::warning::$line"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gwopvp-jar
+          path: build/libs/*.jar

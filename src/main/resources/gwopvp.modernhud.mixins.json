@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "end2120.gwopvp.mixin",
+  "plugin": "end2120.gwopvp.mixin.ModernHudPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ModernHudStatusMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

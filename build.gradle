@@ -1,0 +1,34 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+
+version = '1.0.0'
+group = 'end2120.gwopvp'
+base { archivesName = 'gwopvp' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories { mavenCentral() }
+
+sourceSets {
+    // Signature-only copies of the GWO / GWO Infinite Ammo classes this mod calls.
+    // They are compiled against but never packaged: the real mods provide them at runtime.
+    stubs
+}
+
+neoForge {
+    version = '21.1.172'
+    addModdingDependenciesTo(sourceSets.stubs)
+    runs { client { client() } }
+    mods { gwopvp { sourceSet sourceSets.main } }
+}
+
+dependencies {
+    compileOnly sourceSets.stubs.output
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '500'
+}
