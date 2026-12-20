@@ -10,4 +10,4 @@ The jar is built by GitHub Actions (artifact `gwopvp-jar`).
 
 ## Credits
 Fonts (SIL Open Font License 1.1, licence texts in `assets/gwopvp/font/`): Archivo Black, Tektur, Big Shoulders.
-Sounds are original synthesized effects (replaceable with a resource pack, same file names in `assets/gwopvp/sounds/`).
+Sounds in `assets/gwopvp/sounds/` were provided by the project owner (timer, start_count, enemy_down_ally, enemy_down_self, ally_down, result).

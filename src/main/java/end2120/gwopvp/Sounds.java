@@ -6,28 +6,24 @@ import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Original synthesized match sounds (assets/gwopvp/sounds). Replaceable with a resource pack. */
+/** Match sounds (assets/gwopvp/sounds), provided by the user. */
 public final class Sounds {
     private Sounds() {}
 
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, GwoPvp.MODID);
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> COUNTDOWN_TICK = reg("countdown_tick");
-    public static final DeferredHolder<SoundEvent, SoundEvent> COUNTDOWN_FINAL = reg("countdown_final");
-    public static final DeferredHolder<SoundEvent, SoundEvent> COUNTDOWN_GO = reg("countdown_go");
-    public static final DeferredHolder<SoundEvent, SoundEvent> SCORE = reg("score");
-    public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_BEEP = reg("bomb_beep");
-    public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_BEEP_FINAL = reg("bomb_beep_final");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ROUND_INTRO = reg("round_intro");
-    public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_PLANTED = reg("bomb_planted");
-    public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_DEFUSED = reg("bomb_defused");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ACTION_START = reg("action_start");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ROUND_WIN = reg("round_win");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ROUND_LOSS = reg("round_loss");
-    public static final DeferredHolder<SoundEvent, SoundEvent> VICTORY = reg("victory");
-    public static final DeferredHolder<SoundEvent, SoundEvent> DEFEAT = reg("defeat");
-    public static final DeferredHolder<SoundEvent, SoundEvent> DRAW = reg("draw");
-    public static final DeferredHolder<SoundEvent, SoundEvent> SWITCH_SIDES = reg("switch_sides");
+    /** Last 10 seconds of the match / round clock or the bomb. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIMER = reg("timer");
+    /** 5-4-3-2-1 before the start. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> START_COUNT = reg("start_count");
+    /** No-respawn modes: an enemy went down (not by your kill). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENEMY_DOWN_ALLY = reg("enemy_down_ally");
+    /** No-respawn modes: an enemy went down by your kill (played after GWO's own kill sound). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENEMY_DOWN_SELF = reg("enemy_down_self");
+    /** No-respawn modes: a teammate went down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALLY_DOWN = reg("ally_down");
+    /** ROUND WIN / VICTORY / ... banners. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESULT = reg("result");
 
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, name);

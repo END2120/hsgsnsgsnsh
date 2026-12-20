@@ -1,146 +1,56 @@
 {
-  "countdown_tick": {
+  "timer": {
     "sounds": [
       {
-        "name": "gwopvp:countdown_tick",
+        "name": "gwopvp:timer",
         "stream": false
       }
     ],
-    "subtitle": "subtitles.gwopvp.countdown_tick"
+    "subtitle": "subtitles.gwopvp.timer"
   },
-  "countdown_final": {
+  "start_count": {
     "sounds": [
       {
-        "name": "gwopvp:countdown_final",
+        "name": "gwopvp:start_count",
         "stream": false
       }
     ],
-    "subtitle": "subtitles.gwopvp.countdown_final"
+    "subtitle": "subtitles.gwopvp.start_count"
   },
-  "countdown_go": {
+  "enemy_down_ally": {
     "sounds": [
       {
-        "name": "gwopvp:countdown_go",
+        "name": "gwopvp:enemy_down_ally",
         "stream": false
       }
     ],
-    "subtitle": "subtitles.gwopvp.countdown_go"
+    "subtitle": "subtitles.gwopvp.enemy_down_ally"
   },
-  "score": {
+  "enemy_down_self": {
     "sounds": [
       {
-        "name": "gwopvp:score",
+        "name": "gwopvp:enemy_down_self",
         "stream": false
       }
     ],
-    "subtitle": "subtitles.gwopvp.score"
+    "subtitle": "subtitles.gwopvp.enemy_down_self"
   },
-  "bomb_beep": {
+  "ally_down": {
     "sounds": [
       {
-        "name": "gwopvp:bomb_beep",
+        "name": "gwopvp:ally_down",
         "stream": false
       }
     ],
-    "subtitle": "subtitles.gwopvp.bomb_beep"
+    "subtitle": "subtitles.gwopvp.ally_down"
   },
-  "bomb_planted": {
+  "result": {
     "sounds": [
       {
-        "name": "gwopvp:bomb_planted",
+        "name": "gwopvp:result",
         "stream": false
       }
     ],
-    "subtitle": "subtitles.gwopvp.bomb_planted"
-  },
-  "bomb_defused": {
-    "sounds": [
-      {
-        "name": "gwopvp:bomb_defused",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.bomb_defused"
-  },
-  "action_start": {
-    "sounds": [
-      {
-        "name": "gwopvp:action_start",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.action_start"
-  },
-  "round_win": {
-    "sounds": [
-      {
-        "name": "gwopvp:round_win",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.round_win"
-  },
-  "round_loss": {
-    "sounds": [
-      {
-        "name": "gwopvp:round_loss",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.round_loss"
-  },
-  "victory": {
-    "sounds": [
-      {
-        "name": "gwopvp:victory",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.victory"
-  },
-  "defeat": {
-    "sounds": [
-      {
-        "name": "gwopvp:defeat",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.defeat"
-  },
-  "draw": {
-    "sounds": [
-      {
-        "name": "gwopvp:draw",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.draw"
-  },
-  "switch_sides": {
-    "sounds": [
-      {
-        "name": "gwopvp:switch_sides",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.switch_sides"
-  },
-  "bomb_beep_final": {
-    "sounds": [
-      {
-        "name": "gwopvp:bomb_beep_final",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.bomb_beep_final"
-  },
-  "round_intro": {
-    "sounds": [
-      {
-        "name": "gwopvp:round_intro",
-        "stream": false
-      }
-    ],
-    "subtitle": "subtitles.gwopvp.round_intro"
+    "subtitle": "subtitles.gwopvp.result"
   }
 }

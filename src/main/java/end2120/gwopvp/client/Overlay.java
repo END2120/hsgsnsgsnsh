@@ -38,17 +38,7 @@ public final class Overlay {
         banner = t;
         bannerStart = System.currentTimeMillis();
         intro = null;
-        int place = t.getInt("place");
-        var snd = switch (t.getString("kind")) {
-            case "round_win" -> Sounds.ROUND_WIN;
-            case "round_loss" -> Sounds.ROUND_LOSS;
-            case "switching_sides" -> Sounds.SWITCH_SIDES;
-            case "victory" -> Sounds.VICTORY;
-            case "defeat" -> Sounds.DEFEAT;
-            case "place" -> place <= 3 ? Sounds.DRAW : Sounds.DEFEAT;
-            default -> Sounds.DRAW;
-        };
-        ui(snd.get(), 1.0f);
+        ui(Sounds.RESULT.get(), 1.0f); // every result banner (ROUND WIN, VICTORY, SWITCHING SIDES, ...)
     }
 
     static void ui(SoundEvent sound, float volume) {
@@ -69,7 +59,6 @@ public final class Overlay {
         intro = new String[]{Component.translatable(mode.key()).getString().toUpperCase(Locale.ROOT),
                 Component.translatable(descKey, args).getString(), String.valueOf(mode == Mode.SEARCH_AND_DESTROY)};
         introStart = System.currentTimeMillis();
-        ui(Sounds.ROUND_INTRO.get(), 0.9f);
     }
 
     // ------------------------------------------------------------------ popups
@@ -80,7 +69,6 @@ public final class Overlay {
     public static void popup(CompoundTag t) {
         popups.addFirst(new Popup(t.getInt("amount"), t.getString("label"), System.currentTimeMillis()));
         while (popups.size() > 5) popups.removeLast();
-        ui(Sounds.SCORE.get(), 0.8f);
     }
 
     // ------------------------------------------------------------------ fade

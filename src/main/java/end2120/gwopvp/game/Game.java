@@ -372,6 +372,7 @@ public final class Game {
         runTasks();
         switch (phase) {
             case TEAM_SELECT -> {
+                if (phaseLeft == 100) playToAll(end2120.gwopvp.Sounds.START_COUNT.get(), 1.0f);
                 if (--phaseLeft <= 0) {
                     sendTeamChoice(false);
                     assignTeams(ArenaData.get(server));
@@ -383,12 +384,10 @@ public final class Game {
             case PREPARE -> {
             }
             case COUNTDOWN -> {
+                if (phaseLeft == 100) playToAll(end2120.gwopvp.Sounds.START_COUNT.get(), 1.0f); // 5-4-3-2-1
                 if (--phaseLeft <= 0) {
                     phase = Phase.PLAYING;
                     dirty = true;
-                    playToAll(end2120.gwopvp.Sounds.COUNTDOWN_GO.get(), 1.0f);
-                } else if (phaseLeft % 20 == 0) {
-                    playToAll(phaseLeft <= 60 ? end2120.gwopvp.Sounds.COUNTDOWN_FINAL.get() : end2120.gwopvp.Sounds.COUNTDOWN_TICK.get(), 1.0f);
                 }
             }
             case PLAYING -> tickPlaying();
@@ -411,6 +410,7 @@ public final class Game {
 
     private void tickPlaying() {
         clock--;
+        if (clock == 200) startTimer();
         if (mode.respawn) {
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
                 GamePlayer gp = players.get(sp.getUUID());
@@ -502,12 +502,6 @@ public final class Game {
     private void tickSearchAndDestroy() {
         int defender = 1 - attackerTeam;
         if (bomb == BombState.PLANTED) {
-            // heard everywhere: a burst of chirps every second, then "bip-beep" twice a second (4x in the last 2 s)
-            if (clock > 140) {
-                if (clock % 20 == 0) playToAll(end2120.gwopvp.Sounds.BOMB_BEEP.get(), 1.0f);
-            } else if (clock % (clock <= 40 ? 5 : 10) == 0) {
-                playToAll(end2120.gwopvp.Sounds.BOMB_BEEP_FINAL.get(), 1.0f);
-            }
             if (clock <= 0) {
                 detonate();
                 endRound(attackerTeam, "gwopvp.reason.detonated");
@@ -667,7 +661,6 @@ public final class Game {
                     sp.getYRot(), sp.getXRot());
         }
         Effects.setFrozen(sp, true);
-        actionSound(sp);
         dirty = true;
     }
 
@@ -728,7 +721,6 @@ public final class Game {
             sp.connection.teleport(a.anchor.x, a.anchor.y, a.anchor.z, sp.getYRot(), sp.getXRot());
         }
         a.progress += 1f / PLANT_TICKS;
-        if (tick % 10 == 0) actionSound(sp); // keypad chirps while planting / defusing
         if (tick % 10 == 0) dirty = true;
         if (a.progress < 1f) return;
         gp.action = null;
@@ -737,12 +729,6 @@ public final class Game {
         } else {
             completeDefuse(sp, gp);
         }
-    }
-
-    /** Keypad chirps, audible around the player (so enemies nearby can hear a plant / defuse). */
-    private static void actionSound(ServerPlayer sp) {
-        sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(), end2120.gwopvp.Sounds.ACTION_START.get(),
-                SoundSource.PLAYERS, 1.2f, 1f);
     }
 
     private void completePlant(ServerPlayer sp, GamePlayer gp, GamePlayer.Action a) {
@@ -754,6 +740,7 @@ public final class Game {
         plantedLevel = sp.serverLevel();
         plantedSite = a.site;
         clock = BOMB_TIMER; // the round clock becomes the bomb timer
+        stopTimer();         // a running round timer no longer applies
         ItemEntity e = new ItemEntity(plantedLevel, plantedPos.x, plantedPos.y + 0.05, plantedPos.z, new ItemStack(GwoPvp.BOMB.get()));
         e.setDeltaMovement(Vec3.ZERO);
         e.setNoGravity(true);
@@ -764,7 +751,6 @@ public final class Game {
         plantedEntity = e;
         award(sp, gp, 150, "plant");
         broadcast(Component.translatable("gwopvp.msg.planted", String.valueOf(a.site)).withStyle(ChatFormatting.GOLD));
-        playToAll(end2120.gwopvp.Sounds.BOMB_PLANTED.get(), 1.0f);
         for (GamePlayer o : players.values()) o.defuseProgress = 0;
         dirty = true;
     }
@@ -774,7 +760,6 @@ public final class Game {
         if (plantedEntity != null) plantedEntity.discard();
         plantedEntity = null;
         award(sp, gp, 150, "defuse");
-        playToAll(end2120.gwopvp.Sounds.BOMB_DEFUSED.get(), 1.0f);
         endRound(1 - attackerTeam, "gwopvp.reason.defused");
     }
 
@@ -784,6 +769,7 @@ public final class Game {
 
     private void endRound(int winner, String reasonKey, String... args) {
         if (phase != Phase.PLAYING) return;
+        stopTimer();
         if (winner >= 0) teamScore[winner]++;
         phase = Phase.ROUND_END;
         phaseLeft = ROUND_BANNER;
@@ -824,6 +810,7 @@ public final class Game {
     /** End of match. winner = team (0/1) or -1 for a draw. */
     private void endGame(int winner, String reasonKey, String... args) {
         if (phase == Phase.GAME_END) return;
+        stopTimer();
         if (mode == Mode.FREE_FOR_ALL && !"gwopvp.reason.stopped".equals(reasonKey)) {
             endFreeForAll();
             return;
@@ -844,6 +831,7 @@ public final class Game {
     }
 
     private void endFreeForAll() {
+        stopTimer();
         phase = Phase.GAME_END;
         phaseLeft = GAME_BANNER;
         cancelAllActions();
@@ -878,6 +866,7 @@ public final class Game {
     /** Everything back to normal. */
     public void finish() {
         if (current != this) return;
+        stopTimer();
         clearBomb();
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             if (players.containsKey(sp.getUUID()) || PlayerStore.hasSnapshot(sp)) PlayerStore.restore(sp);
@@ -1120,6 +1109,7 @@ public final class Game {
             killer = server.getPlayerList().getPlayer(v.lastHitBy);
         }
         GamePlayer kg = killer == null ? null : players.get(killer.getUUID());
+        eliminationSounds(v, kg != null && kg.participant && enemies(kg, v) ? killer : null);
         if (kg != null && kg.participant && enemies(kg, v)) {
             boolean headshot = killer.getUUID().equals(v.headshotBy) && tick - v.headshotTick <= 3;
             kg.kills++;
@@ -1393,9 +1383,46 @@ public final class Game {
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) sp.sendSystemMessage(c);
     }
 
+    /** Plays the user's timer track once, when 10 s are left on the clock (match, round or bomb). */
+    private void startTimer() {
+        playToAll(end2120.gwopvp.Sounds.TIMER.get(), 1.0f);
+    }
+
+    private void stopTimer() {
+        var packet = new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(end2120.gwopvp.Sounds.TIMER.getId(), null);
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) sp.connection.send(packet);
+    }
+
+    private static void playTo(ServerPlayer sp, net.minecraft.sounds.SoundEvent sound) {
+        sp.playNotifySound(sound, SoundSource.MASTER, 1.0f, 1.0f);
+    }
+
+    /**
+     * No-respawn modes: teammates of the victim hear "teammate down"; the victim's enemies hear "enemy down",
+     * and the killer hears his own "enemy down" about 0.3 s later (after GWO's kill sound).
+     */
+    private void eliminationSounds(GamePlayer victim, ServerPlayer killer) {
+        if (mode.respawn) return;
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            GamePlayer gp = players.get(sp.getUUID());
+            if (gp == null || !gp.participant) continue;
+            if (gp == victim || (mode.teams && gp.team == victim.team)) {
+                playTo(sp, end2120.gwopvp.Sounds.ALLY_DOWN.get());
+            } else if (killer != null && killer.getUUID().equals(sp.getUUID())) {
+                UUID id = sp.getUUID();
+                schedule(6, () -> {
+                    ServerPlayer k = server.getPlayerList().getPlayer(id);
+                    if (k != null) playTo(k, end2120.gwopvp.Sounds.ENEMY_DOWN_SELF.get());
+                });
+            } else {
+                playTo(sp, end2120.gwopvp.Sounds.ENEMY_DOWN_ALLY.get());
+            }
+        }
+    }
+
     private void playToAll(net.minecraft.sounds.SoundEvent sound, float pitch) {
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            sp.playNotifySound(sound, SoundSource.MASTER, 0.8f, pitch);
+            sp.playNotifySound(sound, SoundSource.MASTER, 1.0f, pitch);
         }
     }
 }
