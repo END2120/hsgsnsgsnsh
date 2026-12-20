@@ -59,7 +59,7 @@ public final class Overlay {
     /** Shown when a round's countdown starts. */
     public static void intro(Mode mode, String descKey, Object... args) {
         intro = new String[]{Component.translatable(mode.key()).getString().toUpperCase(Locale.ROOT),
-                Component.translatable(descKey, args).getString(), String.valueOf(mode == Mode.SEARCH_AND_DESTROY)};
+                Component.translatable(descKey, args).getString(), String.valueOf(mode.ordinal())};
         introStart = System.currentTimeMillis();
     }
 
@@ -180,7 +180,7 @@ public final class Overlay {
         Draw.stripe(g, x0 - 3 - capW - lean, barY, barH, lean, capW, Draw.alpha(CYAN, a));
         Draw.stripe(g, x1 + 3 + lean, barY, barH, -lean, capW, Draw.alpha(CYAN, a));
         float er = Mth.clamp(barH * 0.95f, 14f, 26f);
-        Draw.emblem(g, cx, barY - er + 3, er, a, Boolean.parseBoolean(intro[2]));
+        Tex.emblem(g, Mode.byOrdinal(Integer.parseInt(intro[2])), cx, barY - er + 3, er, a);
         Draw.text(g, title, cx, barY + (barH - 9 * ts) / 2f + 0.5f, ts, Draw.alpha(WHITE, a), 0, false);
         // objective line on a lighter strip right under the bar
         Component desc = Draw.hud(intro[1]);
@@ -213,7 +213,6 @@ public final class Overlay {
         String kind = banner.getString("kind");
         int place = banner.getInt("place");
         boolean ffa = banner.getInt("mode") == Mode.FREE_FOR_ALL.ordinal();
-        boolean bombMode = banner.getInt("mode") == Mode.SEARCH_AND_DESTROY.ordinal();
         String title;
         int color;
         switch (kind) {
@@ -255,7 +254,7 @@ public final class Overlay {
         Draw.text(g, Draw.hud(reason), cx, titleY + 9 * ts + 4, 1.1f, Draw.alpha(0xFFE4EAEE, a), 0, true);
 
         // emblem; each score is a big number sitting on a thin line, the team name under the line, progress under the name
-        Draw.emblem(g, cx, emY, er, a, bombMode);
+        Tex.emblem(g, Mode.byOrdinal(banner.getInt("mode")), cx, emY, er, a);
         int left = banner.getInt("left"), right = banner.getInt("right"), target = banner.getInt("target");
         float ns = er * 0.8f / 9f;
         float gap = er * 0.72f + w * 0.05f, span = w * 0.16f;

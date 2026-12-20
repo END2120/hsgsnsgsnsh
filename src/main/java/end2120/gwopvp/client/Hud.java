@@ -135,21 +135,19 @@ public final class Hud {
         // own team to the left (nearest first), enemies to the right, mirrored around the centre icon
         for (int i = 0; i < total[my]; i++) {
             float ix = cx - centre - 4 - iw - i * step;
-            if (i < alive[my]) Draw.bust(g, ix, y, ih, CYAN);
-            else Draw.skull(g, ix, y, ih, 0xFFEDEDED);
+            Tex.icon(g, i < alive[my] ? "person" : "skull", ix + iw / 2 - ih / 2, y, ih, i < alive[my] ? CYAN : 0xEDEDED, 1f);
         }
         for (int i = 0; i < total[1 - my]; i++) {
             float ix = cx + centre + 4 + i * step;
-            if (i < alive[1 - my]) Draw.bust(g, ix, y, ih, RED);
-            else Draw.skull(g, ix, y, ih, 0xFFEDEDED);
+            Tex.icon(g, i < alive[1 - my] ? "person" : "skull", ix + iw / 2 - ih / 2, y, ih, i < alive[1 - my] ? RED : 0xEDEDED, 1f);
         }
         // centre: bomb case, the armed site, or the Gunfight round
         if (!snd) {
             Draw.text(g, Draw.num(String.valueOf(ClientState.round)), cx, y - 1.5f, 1.15f, WHITE, 0, false);
         } else if (planted && ClientState.site != 0) {
-            Draw.site(g, cx, y + 4.5f, 7, String.valueOf(ClientState.site), 1f);
+            Tex.site(g, cx, y + 4.5f, 7, String.valueOf(ClientState.site), 1f);
         } else {
-            Draw.bombCase(g, cx - 7, y + 0.5f, 14, 9, ClientState.iCarryBomb() ? YELLOW : 0xFFD6DEE4, 0xFF2C3A44);
+            Tex.icon(g, "bomb", cx - 6.5f, y - 2f, 13, ClientState.iCarryBomb() ? YELLOW : 0xD6DEE4, 1f);
         }
         Draw.text(g, lc, cx, y + 14, 1f, color, 0, true);
         // bomb carrier info under the panel
@@ -187,11 +185,9 @@ public final class Hud {
             float x = s[0], y = s[1];
             String letter = String.valueOf(en.getKey());
             if (red) {
-                Draw.site(g, x, y, 7.5f, letter, pulse);
+                Tex.site(g, x, y, 7.5f, letter, pulse);
             } else {
-                Draw.disc(g, x, y, 7f, 0xFFFFFFFF);
-                Draw.disc(g, x, y, 6f, 0xFF1E8FA8);
-                Draw.text(g, Draw.hud(letter), x, y - 3.4f, 0.85f, WHITE, 0, false);
+                Tex.defend(g, x, y, 7f, letter, 1f);
             }
             int dist = (int) Math.round(Projection.distance(pos));
             if (s[2] > 0) {
@@ -230,7 +226,7 @@ public final class Hud {
             char site = ClientState.site != 0 ? ClientState.site : nearestSite(mc);
             float iconW = site != 0 ? 12 : 0;
             float lx = cx - (Draw.width(lab) + iconW) / 2f;
-            if (site != 0) Draw.site(g, lx + 4.5f, y + 3.5f, 5, String.valueOf(site), 1f);
+            if (site != 0) Tex.site(g, lx + 4.5f, y + 3.5f, 5, String.valueOf(site), 1f);
             Draw.text(g, lab, lx + iconW, y, 1f, WHITE, -1, true);
             float by = Math.round(y + 12);
             Draw.fillF(g, cx - bw / 2, by, cx + bw / 2, by + 3, 0x70000000);
