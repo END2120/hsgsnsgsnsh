@@ -769,7 +769,7 @@ public final class Game {
 
     private void endRound(int winner, String reasonKey, String... args) {
         if (phase != Phase.PLAYING) return;
-        stopTimer();
+        if (clock > 0) stopTimer(); // ended early: cut the timer; on time-out let it finish
         if (winner >= 0) teamScore[winner]++;
         phase = Phase.ROUND_END;
         phaseLeft = ROUND_BANNER;
@@ -810,7 +810,7 @@ public final class Game {
     /** End of match. winner = team (0/1) or -1 for a draw. */
     private void endGame(int winner, String reasonKey, String... args) {
         if (phase == Phase.GAME_END) return;
-        stopTimer();
+        if (clock > 0) stopTimer(); // ended early: cut the timer; on time-out let it finish
         if (mode == Mode.FREE_FOR_ALL && !"gwopvp.reason.stopped".equals(reasonKey)) {
             endFreeForAll();
             return;
@@ -831,7 +831,7 @@ public final class Game {
     }
 
     private void endFreeForAll() {
-        stopTimer();
+        if (clock > 0) stopTimer(); // ended early: cut the timer; on time-out let it finish
         phase = Phase.GAME_END;
         phaseLeft = GAME_BANNER;
         cancelAllActions();
