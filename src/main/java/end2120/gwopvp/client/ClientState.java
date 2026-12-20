@@ -49,6 +49,8 @@ public final class ClientState {
 
     public static final Map<Character, ArenaData.Marker> spawns = new LinkedHashMap<>();
     public static final Map<Character, ArenaData.Marker> objectives = new LinkedHashMap<>();
+    public static final Map<Character, ArenaData.Marker> points = new LinkedHashMap<>();
+    public static final Map<Character, ArenaData.Marker> arena = new LinkedHashMap<>();
 
     public static final int PHASE_TEAM_SELECT = 0, PHASE_PREPARE = 1, PHASE_COUNTDOWN = 2, PHASE_PLAYING = 3,
             PHASE_ROUND_END = 4, PHASE_GAME_END = 5;
@@ -125,6 +127,8 @@ public final class ClientState {
         for (String k : sp.getAllKeys()) if (k.length() == 1) spawns.put(k.charAt(0), ArenaData.Marker.load(sp.getCompound(k)));
         CompoundTag ob = t.getCompound("objectives");
         for (String k : ob.getAllKeys()) if (k.length() == 1) objectives.put(k.charAt(0), ArenaData.Marker.load(ob.getCompound(k)));
+        ArenaData.readMap(t.getCompound("points"), points);
+        ArenaData.readMap(t.getCompound("arena"), arena);
     }
 
     // ---------------------------------------------------------------- queries

@@ -3,7 +3,6 @@ package end2120.gwopvp.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import end2120.gwopvp.ArenaData;
-import end2120.gwopvp.GwoPvp;
 import end2120.gwopvp.Mode;
 import end2120.gwopvp.item.MarkerItem;
 import java.util.Map;
@@ -67,6 +66,28 @@ public final class WorldRender {
             }
         }
 
+        if (held == MarkerItem.Kind.LOBBY_SPAWN || held == MarkerItem.Kind.ARENA_RESPAWN) {
+            char key = held == MarkerItem.Kind.LOBBY_SPAWN ? ArenaData.LOBBY_SPAWN : ArenaData.ARENA_RESPAWN;
+            ArenaData.Marker m = ClientState.points.get(key);
+            if (m != null && m.dim().equals(dim)) {
+                float r = key == ArenaData.LOBBY_SPAWN ? 0.35f : 1f, g = key == ArenaData.LOBBY_SPAWN ? 1f : 0.4f, b = 0.35f;
+                VertexConsumer lines = buf.getBuffer(RenderType.lines());
+                ps.pushPose();
+                ps.translate(-c.x, -c.y, -c.z);
+                LevelRenderer.renderLineBox(ps, lines, new AABB(m.pos()).deflate(0.05), r, g, b, 1f);
+                Vec3 base = Vec3.atBottomCenterOf(m.pos()).add(0, 0.05, 0);
+                double dx = -Math.sin(Math.toRadians(m.yaw())) * 0.9, dz = Math.cos(Math.toRadians(m.yaw())) * 0.9;
+                LevelRenderer.renderLineBox(ps, lines, new AABB(base.x + dx - 0.08, base.y, base.z + dz - 0.08,
+                        base.x + dx + 0.08, base.y + 0.16, base.z + dz + 0.08), r, g, b, 1f);
+                ps.popPose();
+                buf.endBatch(RenderType.lines());
+                label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(m.pos()).add(0, 1.6, 0),
+                        key == ArenaData.LOBBY_SPAWN ? "LOBBY" : "ARENA RESPAWN", key == ArenaData.LOBBY_SPAWN ? 0x5AFF5A : 0xFF6666, 1f);
+            }
+        }
+
+        if (held == MarkerItem.Kind.ARENA_AREA) arenaArea(ps, cam, buf, mc, dim);
+
         if (held == MarkerItem.Kind.OBJECTIVE || snd) {
             for (Map.Entry<Character, ArenaData.Marker> en : ClientState.objectives.entrySet()) {
                 ArenaData.Marker m = en.getValue();
@@ -83,9 +104,33 @@ public final class WorldRender {
     }
 
     private static MarkerItem.Kind heldKind(ItemStack s) {
-        if (s.is(GwoPvp.SPAWN_MARKER.get())) return MarkerItem.Kind.SPAWN;
-        if (s.is(GwoPvp.OBJECTIVE_MARKER.get())) return MarkerItem.Kind.OBJECTIVE;
-        return null;
+        return s.getItem() instanceof MarkerItem m ? m.kind : null;
+    }
+
+    /** The two corners and the arena rectangle (XZ, any height): drawn from the lower corner up 4 blocks. */
+    private static void arenaArea(PoseStack ps, Camera cam, MultiBufferSource.BufferSource buf, Minecraft mc,
+                                  net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
+        Vec3 c = cam.getPosition();
+        ArenaData.Marker a = ClientState.arena.get('1'), b = ClientState.arena.get('2');
+        VertexConsumer lines = buf.getBuffer(RenderType.lines());
+        ps.pushPose();
+        ps.translate(-c.x, -c.y, -c.z);
+        for (ArenaData.Marker m : new ArenaData.Marker[]{a, b}) {
+            if (m != null && m.dim().equals(dim)) LevelRenderer.renderLineBox(ps, lines, new AABB(m.pos()).deflate(0.05), 1f, 0.55f, 0.2f, 1f);
+        }
+        boolean full = a != null && b != null && a.dim().equals(dim) && b.dim().equals(dim);
+        if (full) {
+            double minX = Math.min(a.pos().getX(), b.pos().getX()), maxX = Math.max(a.pos().getX(), b.pos().getX()) + 1;
+            double minZ = Math.min(a.pos().getZ(), b.pos().getZ()), maxZ = Math.max(a.pos().getZ(), b.pos().getZ()) + 1;
+            double y = Math.min(a.pos().getY(), b.pos().getY());
+            LevelRenderer.renderLineBox(ps, lines, minX, y, minZ, maxX, y + 4, maxZ, 1f, 0.45f, 0.15f, 1f);
+        }
+        ps.popPose();
+        buf.endBatch(RenderType.lines());
+        for (var en : ClientState.arena.entrySet()) {
+            if (!en.getValue().dim().equals(dim)) continue;
+            label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(en.getValue().pos()).add(0, 1.6, 0), "ARENA " + en.getKey(), 0xFF8C3C, 1f);
+        }
     }
 
     /** Beam, plant zone frame (with a faint floor) and the letter + distance label. */

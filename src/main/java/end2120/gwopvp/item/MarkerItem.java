@@ -29,7 +29,30 @@ import net.minecraft.world.level.Level;
  * Sneak + use: select the next letter. Markers are only drawn while holding a marker item.
  */
 public final class MarkerItem extends Item {
-    public enum Kind { SPAWN, OBJECTIVE }
+    public enum Kind {
+        SPAWN(ArenaData.SPAWN_LETTERS, "gwopvp.marker.spawn"),
+        OBJECTIVE(ArenaData.OBJECTIVE_LETTERS, "gwopvp.marker.objective"),
+        LOBBY_SPAWN("L", "gwopvp.marker.lobby_spawn"),
+        ARENA_AREA("12", "gwopvp.marker.arena_corner"),
+        ARENA_RESPAWN("R", "gwopvp.marker.arena_respawn");
+
+        public final String letters;
+        public final String labelKey;
+
+        Kind(String letters, String labelKey) {
+            this.letters = letters;
+            this.labelKey = labelKey;
+        }
+
+        public Map<Character, ArenaData.Marker> map(ArenaData d) {
+            return switch (this) {
+                case SPAWN -> d.spawns;
+                case OBJECTIVE -> d.objectives;
+                case ARENA_AREA -> d.arena;
+                default -> d.points;
+            };
+        }
+    }
 
     public final Kind kind;
 
@@ -39,7 +62,7 @@ public final class MarkerItem extends Item {
     }
 
     public String letters() {
-        return kind == Kind.SPAWN ? ArenaData.SPAWN_LETTERS : ArenaData.OBJECTIVE_LETTERS;
+        return kind.letters;
     }
 
     public char letter(ItemStack stack) {
@@ -61,15 +84,21 @@ public final class MarkerItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        if (kind == Kind.ARENA_AREA) lines.add(Component.translatable("item.gwopvp.arena_area_marker.tip").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("item.gwopvp.marker.tip1").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("item.gwopvp.marker.tip2").withStyle(ChatFormatting.GRAY));
+        if (letters().length() > 1) lines.add(Component.translatable("item.gwopvp.marker.tip2").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("item.gwopvp.marker.admin").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
-            if (!level.isClientSide && player instanceof ServerPlayer sp && GwoPvp.isAdmin(sp)) {
+            if (!level.isClientSide && player instanceof ServerPlayer sp && !GwoPvp.isAdmin(sp)) {
+                sp.displayClientMessage(GwoPvp.noPermission(), true);
+                return InteractionResultHolder.fail(stack);
+            }
+            if (!level.isClientSide && player instanceof ServerPlayer sp && letters().length() > 1) {
                 cycle(stack);
                 sp.displayClientMessage(Component.translatable("gwopvp.msg.marker_selected", label(stack)), true);
             }
@@ -88,14 +117,14 @@ public final class MarkerItem extends Item {
             sp.displayClientMessage(GwoPvp.noPermission(), true);
             return InteractionResult.FAIL;
         }
-        if (sp.isShiftKeyDown()) {
+        if (sp.isShiftKeyDown() && letters().length() > 1) {
             cycle(stack);
             sp.displayClientMessage(Component.translatable("gwopvp.msg.marker_selected", label(stack)), true);
             return InteractionResult.SUCCESS;
         }
         BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
         ArenaData data = ArenaData.get(sp.server);
-        Map<Character, ArenaData.Marker> map = kind == Kind.SPAWN ? data.spawns : data.objectives;
+        Map<Character, ArenaData.Marker> map = kind.map(data);
         char c = letter(stack);
         ArenaData.Marker old = map.get(c);
         if (old != null && old.pos().equals(pos) && old.dim().equals(level.dimension())) {
@@ -112,8 +141,7 @@ public final class MarkerItem extends Item {
     }
 
     private Component label(ItemStack stack) {
-        String key = kind == Kind.SPAWN ? "gwopvp.marker.spawn" : "gwopvp.marker.objective";
-        return Component.translatable(key, String.valueOf(letter(stack)));
+        return Component.translatable(kind.labelKey, String.valueOf(letter(stack)));
     }
 
     public static void syncMarkers(MinecraftServer server) {

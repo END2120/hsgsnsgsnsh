@@ -18,6 +18,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class ArenaData extends SavedData {
     public static final String SPAWN_LETTERS = "ABCDEF";
     public static final String OBJECTIVE_LETTERS = "AB";
+    public static final char LOBBY_SPAWN = 'L', ARENA_RESPAWN = 'R';
 
     /** A marker position. {@code yaw} is the direction players face when spawning there. */
     public record Marker(ResourceKey<Level> dim, BlockPos pos, float yaw) {
@@ -38,6 +39,10 @@ public final class ArenaData extends SavedData {
 
     public final Map<Character, Marker> spawns = new LinkedHashMap<>();
     public final Map<Character, Marker> objectives = new LinkedHashMap<>();
+    /** Single points: lobby spawn ('L') and arena respawn ('R'). */
+    public final Map<Character, Marker> points = new LinkedHashMap<>();
+    /** Arena area corners '1' and '2' (XZ rectangle, any height). */
+    public final Map<Character, Marker> arena = new LinkedHashMap<>();
     /** Admin team assignment: 0 = team A, 1 = team B, 2 = spectator. */
     public final Map<UUID, Integer> adminTeams = new HashMap<>();
     public PvpSettings settings = new PvpSettings();
@@ -61,6 +66,8 @@ public final class ArenaData extends SavedData {
         for (String k : sp.getAllKeys()) if (k.length() == 1) d.spawns.put(k.charAt(0), Marker.load(sp.getCompound(k)));
         CompoundTag ob = t.getCompound("objectives");
         for (String k : ob.getAllKeys()) if (k.length() == 1) d.objectives.put(k.charAt(0), Marker.load(ob.getCompound(k)));
+        readMap(t.getCompound("points"), d.points);
+        readMap(t.getCompound("arena"), d.arena);
         CompoundTag at = t.getCompound("adminTeams");
         for (String k : at.getAllKeys()) {
             try {
@@ -81,6 +88,8 @@ public final class ArenaData extends SavedData {
         CompoundTag ob = new CompoundTag();
         objectives.forEach((k, v) -> ob.put(String.valueOf(k), v.save()));
         t.put("objectives", ob);
+        t.put("points", writeMap(points));
+        t.put("arena", writeMap(arena));
         CompoundTag at = new CompoundTag();
         adminTeams.forEach((k, v) -> at.putInt(k.toString(), v));
         t.put("adminTeams", at);
@@ -98,6 +107,19 @@ public final class ArenaData extends SavedData {
         objectives.forEach((k, v) -> ob.put(String.valueOf(k), v.save()));
         t.put("spawns", sp);
         t.put("objectives", ob);
+        t.put("points", writeMap(points));
+        t.put("arena", writeMap(arena));
         return t;
+    }
+
+    public static CompoundTag writeMap(Map<Character, Marker> map) {
+        CompoundTag t = new CompoundTag();
+        map.forEach((k, v) -> t.put(String.valueOf(k), v.save()));
+        return t;
+    }
+
+    public static void readMap(CompoundTag t, Map<Character, Marker> out) {
+        out.clear();
+        for (String k : t.getAllKeys()) if (k.length() == 1) out.put(k.charAt(0), Marker.load(t.getCompound(k)));
     }
 }

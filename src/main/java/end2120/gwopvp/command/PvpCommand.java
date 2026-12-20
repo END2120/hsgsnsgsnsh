@@ -28,6 +28,18 @@ public final class PvpCommand {
         return 1;
     }
 
+    private static int lobby(CommandSourceStack src, boolean on) {
+        end2120.gwopvp.ArenaData data = end2120.gwopvp.ArenaData.get(src.getServer());
+        boolean was = data.settings.lobby;
+        data.settings.lobby = on;
+        data.setDirty();
+        if (on && !was && data.settings.enabled) {
+            end2120.gwopvp.game.Lobby.onEnabled(src.getServer(), src.getEntity() instanceof ServerPlayer sp ? sp : null);
+        }
+        src.sendSuccess(() -> Component.translatable(on ? "gwopvp.msg.lobby_on" : "gwopvp.msg.lobby_off"), true);
+        return 1;
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("gwopvp")
                 .requires(PvpCommand::admin)
@@ -47,6 +59,9 @@ public final class PvpCommand {
                 }))
                 .then(Commands.literal("on").executes(c -> toggle(c.getSource(), true)))
                 .then(Commands.literal("off").executes(c -> toggle(c.getSource(), false)))
+                .then(Commands.literal("lobby")
+                        .then(Commands.literal("on").executes(c -> lobby(c.getSource(), true)))
+                        .then(Commands.literal("off").executes(c -> lobby(c.getSource(), false))))
                 .then(Commands.literal("teamset").executes(c -> {
                     ServerNet.openTeamSet(c.getSource().getPlayerOrException());
                     return 1;

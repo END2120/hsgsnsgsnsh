@@ -34,9 +34,11 @@ public final class ServerNet {
                 PvpSettings s = PvpSettings.load(d);
                 s.clamp();
                 boolean was = data.settings.enabled;
+                boolean wasLobby = data.settings.lobby;
                 data.settings = s;
                 data.setDirty();
                 if (was != s.enabled) applyEnabled(sp.server, s.enabled);
+                if (!wasLobby && s.lobby && s.enabled) end2120.gwopvp.game.Lobby.onEnabled(sp.server, sp);
                 sp.displayClientMessage(Component.translatable("gwopvp.msg.settings_saved"), true);
             }
             case "teamset_save" -> {
@@ -136,6 +138,19 @@ public final class ServerNet {
 
     public static void openLoadout(ServerPlayer sp) {
         if (!ArenaData.enabled(sp.server)) return;
+        if (end2120.gwopvp.game.Lobby.active(sp.server)) {
+            // lobby armory: every weapon and perk, received immediately
+            CompoundTag t = new CompoundTag();
+            t.put("weapons", weaponList(null));
+            t.put("perks", perkList(null));
+            t.putInt("maxWeapons", LOBBY_WEAPONS);
+            t.putInt("maxPerks", Perks.present() ? 2 : 0);
+            t.put("current", strings(PlayerStore.loadoutWeapons(sp)));
+            t.put("currentPerks", strings(PlayerStore.loadoutPerks(sp)));
+            t.putBoolean("lobby", true);
+            Net.send(sp, "loadout", t);
+            return;
+        }
         Game g = Game.current;
         if (g != null && g.loadoutLocked()) {
             GamePlayer gp = Game.player(sp);
@@ -152,8 +167,22 @@ public final class ServerNet {
         Net.send(sp, "loadout", t);
     }
 
+    private static final int LOBBY_WEAPONS = 3;
+
     private static void saveLoadout(ServerPlayer sp, CompoundTag d) {
         if (!ArenaData.enabled(sp.server)) return;
+        if (end2120.gwopvp.game.Lobby.active(sp.server)) {
+            Set<String> knownW = new LinkedHashSet<>();
+            for (ResourceLocation id : GwoCompat.weaponIds()) knownW.add(id.toString());
+            Set<String> knownP = new LinkedHashSet<>();
+            for (String[] p : Perks.all()) knownP.add(p[0]);
+            List<String> w = pick(d.getList("weapons", Tag.TAG_STRING), knownW, LOBBY_WEAPONS);
+            List<String> p = pick(d.getList("perks", Tag.TAG_STRING), knownP, 2);
+            PlayerStore.setLoadout(sp, w, p);
+            end2120.gwopvp.game.Lobby.giveLoadout(sp, w, p);
+            sp.displayClientMessage(Component.translatable("gwopvp.msg.lobby_given"), true);
+            return;
+        }
         Game g = Game.current;
         if (g != null && g.loadoutLocked() && Game.participant(sp)) return;
         PvpSettings s = activeSettings(sp);
@@ -176,6 +205,15 @@ public final class ServerNet {
         PlayerStore.setLoadout(sp, weapons, perks);
         boolean inMatch = g != null && Game.participant(sp);
         sp.displayClientMessage(Component.translatable(inMatch ? "gwopvp.msg.loadout_next_spawn" : "gwopvp.msg.loadout_saved"), true);
+    }
+
+    private static List<String> pick(ListTag l, Set<String> known, int max) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < l.size() && out.size() < max; i++) {
+            String id = l.getString(i);
+            if (known.contains(id) && !out.contains(id)) out.add(id);
+        }
+        return out;
     }
 
     private static ListTag strings(List<String> l) {

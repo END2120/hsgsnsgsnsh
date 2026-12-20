@@ -871,6 +871,7 @@ public final class Game {
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             if (players.containsKey(sp.getUUID()) || PlayerStore.hasSnapshot(sp)) PlayerStore.restore(sp);
             Effects.clearModifiers(sp);
+            if (s.enabled && ArenaData.get(server).settings.lobby) Lobby.teleportToLobby(sp); // wait for the next match
         }
         ArenaData data = ArenaData.get(server);
         restoreRules(server, data.savedRules);

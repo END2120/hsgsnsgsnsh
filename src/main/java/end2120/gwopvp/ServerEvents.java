@@ -7,6 +7,7 @@ import com.sgr792.gwo.api.event.WeaponDamageEvent;
 import end2120.gwopvp.command.PvpCommand;
 import end2120.gwopvp.game.Game;
 import end2120.gwopvp.game.GamePlayer;
+import end2120.gwopvp.game.Lobby;
 import end2120.gwopvp.game.PlayerStore;
 import end2120.gwopvp.item.MarkerItem;
 import end2120.gwopvp.net.Net;
@@ -57,11 +58,13 @@ public final class ServerEvents {
     public static void stopping(ServerStoppingEvent e) {
         if (Game.current != null) Game.current.finish();
         Game.current = null;
+        Lobby.clear();
     }
 
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post e) {
         if (Game.current != null && Game.current.server == e.getServer()) Game.current.tick();
+        else if (Lobby.active(e.getServer())) Lobby.tick(e.getServer());
     }
 
     // ------------------------------------------------------------ players
@@ -75,6 +78,7 @@ public final class ServerEvents {
         } else {
             if (PlayerStore.hasSnapshot(sp)) PlayerStore.restore(sp);
             else end2120.gwopvp.game.Effects.clearModifiers(sp);
+            if (Lobby.active(sp.server) && !Lobby.isHost(sp)) Lobby.teleportToLobby(sp);
             CompoundTag off = new CompoundTag();
             off.putBoolean("active", false);
             Net.send(sp, "state", off);
@@ -88,7 +92,9 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
-        if (Game.current != null && e.getEntity() instanceof ServerPlayer sp) Game.current.onRespawn(sp);
+        if (!(e.getEntity() instanceof ServerPlayer sp) || e.isEndConquered()) return;
+        if (Game.current != null) Game.current.onRespawn(sp);
+        else if (Lobby.active(sp.server)) Lobby.onRespawn(sp);
     }
 
     @SubscribeEvent
@@ -97,13 +103,18 @@ public final class ServerEvents {
         if (old.contains(PlayerStore.ROOT, Tag.TAG_COMPOUND)) {
             e.getEntity().getPersistentData().put(PlayerStore.ROOT, old.getCompound(PlayerStore.ROOT).copy());
         }
+        if (e.isWasDeath() && e.getEntity() instanceof ServerPlayer sp) Lobby.onClone(sp);
     }
 
     // ------------------------------------------------------------ damage
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void incoming(LivingIncomingDamageEvent e) {
         Game g = Game.current;
-        if (g == null || !(e.getEntity() instanceof ServerPlayer victim)) return;
+        if (!(e.getEntity() instanceof ServerPlayer victim)) return;
+        if (g == null) {
+            if (Lobby.active(victim.server) && Lobby.blocksDamage(victim, e.getSource().getEntity())) e.setCanceled(true);
+            return;
+        }
         if (g.blocksDamage(victim, e.getSource().getEntity())) e.setCanceled(true);
     }
 
@@ -117,7 +128,11 @@ public final class ServerEvents {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void weaponDamage(WeaponDamageEvent.Pre e) {
         Game g = Game.current;
-        if (g == null || !(e.getTarget() instanceof ServerPlayer victim)) return;
+        if (!(e.getTarget() instanceof ServerPlayer victim)) return;
+        if (g == null) {
+            if (Lobby.active(victim.server) && Lobby.blocksDamage(victim, e.getAttacker())) e.setCanceled(true);
+            return;
+        }
         if (g.blocksDamage(victim, e.getAttacker())) e.setCanceled(true);
     }
 
@@ -132,12 +147,20 @@ public final class ServerEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void death(LivingDeathEvent e) {
         Game g = Game.current;
-        if (g == null || e.isCanceled() || !(e.getEntity() instanceof ServerPlayer sp)) return;
+        if (e.isCanceled() || !(e.getEntity() instanceof ServerPlayer sp)) return;
+        if (g == null) {
+            if (Lobby.active(sp.server)) Lobby.onDeath(sp); // nothing is lost in the lobby
+            return;
+        }
         g.onDeath(sp, e.getSource());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void drops(LivingDropsEvent e) {
+        if (e.getEntity() instanceof ServerPlayer lp && Game.current == null && Lobby.keepsItems(lp)) {
+            e.setCanceled(true);
+            return;
+        }
         Game g = Game.current;
         if (g == null || !(e.getEntity() instanceof ServerPlayer sp) || !g.players.containsKey(sp.getUUID())) return;
         for (Iterator<ItemEntity> it = e.getDrops().iterator(); it.hasNext(); ) {
@@ -153,6 +176,10 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void xp(LivingExperienceDropEvent e) {
+        if (e.getEntity() instanceof ServerPlayer lp && Game.current == null && Lobby.keepsItems(lp)) {
+            e.setCanceled(true);
+            return;
+        }
         if (Game.current != null && e.getEntity() instanceof ServerPlayer sp && Game.current.players.containsKey(sp.getUUID())) {
             e.setCanceled(true);
         }
@@ -190,6 +217,12 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void shoot(GunShootEvent.Pre e) {
         if (Game.current != null && Game.current.frozen(e.getPlayer())) e.setCanceled(true);
+    }
+
+    /** Infinite ammo in the lobby. */
+    @SubscribeEvent
+    public static void shot(GunShootEvent.Post e) {
+        if (Game.current == null && e.getPlayer() != null && Lobby.active(e.getPlayer().server)) Lobby.refill(e.getWeapon());
     }
 
     @SubscribeEvent

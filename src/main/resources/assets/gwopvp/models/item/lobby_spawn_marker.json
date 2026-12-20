@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "gwopvp:item/lobby_spawn_marker" }
+}

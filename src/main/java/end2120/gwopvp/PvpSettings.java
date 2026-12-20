@@ -12,6 +12,8 @@ import net.minecraft.util.Mth;
 public final class PvpSettings {
     /** Master switch. Off: no matches, normal GWO rules (attachments need to be owned). */
     public boolean enabled = true;
+    /** Lobby between matches (needs PvP on). */
+    public boolean lobby = false;
     public Mode mode = Mode.DEATHMATCH;
     public int timeLimit = 600;          // seconds
     public int players = 0;              // per team (FFA: total); 0 = automatic
@@ -63,6 +65,7 @@ public final class PvpSettings {
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putBoolean("enabled", enabled);
+        t.putBoolean("lobby", lobby);
         t.putString("mode", mode.name());
         t.putInt("time", timeLimit);
         t.putInt("players", players);
@@ -86,6 +89,7 @@ public final class PvpSettings {
         PvpSettings s = new PvpSettings();
         if (t == null || t.isEmpty()) return s;
         if (t.contains("enabled")) s.enabled = t.getBoolean("enabled");
+        if (t.contains("lobby")) s.lobby = t.getBoolean("lobby");
         s.mode = parse(Mode.class, t.getString("mode"), Mode.DEATHMATCH);
         s.timeLimit = t.contains("time") ? t.getInt("time") : s.timeLimit;
         s.players = t.getInt("players");

@@ -26,10 +26,11 @@ public final class LoadoutScreen extends Screen {
     private final List<String> chosenWeapons = new ArrayList<>();
     private final List<String> chosenPerks = new ArrayList<>();
     private final int maxWeapons, maxPerks;
+    private final boolean lobby;
     private static final Map<String, ItemStack> ICONS = new HashMap<>();
 
     public LoadoutScreen(CompoundTag t) {
-        super(Component.translatable("gwopvp.loadout.title"));
+        super(Component.translatable(t.getBoolean("lobby") ? "gwopvp.loadout.lobby_title" : "gwopvp.loadout.title"));
         ListTag w = t.getList("weapons", Tag.TAG_COMPOUND);
         for (int i = 0; i < w.size(); i++) {
             CompoundTag e = w.getCompound(i);
@@ -37,6 +38,7 @@ public final class LoadoutScreen extends Screen {
         }
         ListTag p = t.getList("perks", Tag.TAG_COMPOUND);
         for (int i = 0; i < p.size(); i++) perks.add(new String[]{p.getCompound(i).getString("id"), p.getCompound(i).getString("key")});
+        lobby = t.getBoolean("lobby");
         maxWeapons = t.getInt("maxWeapons");
         maxPerks = t.getInt("maxPerks");
         ListTag cw = t.getList("current", Tag.TAG_STRING);
@@ -105,7 +107,7 @@ public final class LoadoutScreen extends Screen {
             addRenderableWidget(pl);
         }
         int bw = 120;
-        addRenderableWidget(Button.builder(Component.translatable("gwopvp.loadout.save"), b -> save())
+        addRenderableWidget(Button.builder(Component.translatable(lobby ? "gwopvp.loadout.lobby_save" : "gwopvp.loadout.save"), b -> save())
                 .bounds(width / 2 - bw - 4, height - 28, bw, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
                 .bounds(width / 2 + 4, height - 28, bw, 20).build());
@@ -148,6 +150,9 @@ public final class LoadoutScreen extends Screen {
         g.drawCenteredString(font, Component.translatable("gwopvp.loadout.weapons", chosenWeapons.size(), maxWeapons), half / 2, 22, 0x4FE3F0);
         if (twoCols) {
             g.drawCenteredString(font, Component.translatable("gwopvp.loadout.perks", chosenPerks.size(), maxPerks), half + (width - half) / 2, 22, 0xFFD84A);
+        }
+        if (lobby) {
+            g.drawCenteredString(font, Component.translatable("gwopvp.loadout.lobby_hint"), width / 2, height - 40, 0xFFD84A);
         } else if (maxPerks <= 0) {
             g.drawCenteredString(font, Component.translatable("gwopvp.loadout.no_perks"), width / 2, height - 40, 0xA0A0A0);
         }

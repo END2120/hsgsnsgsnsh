@@ -27,7 +27,7 @@ public final class SettingsScreen extends Screen {
     final List<String[]> perks = new ArrayList<>();   // id, translation key
     private RowList list;
     private final List<NumberControl> numbers = new ArrayList<>();
-    private Button enabledButton, modeButton, teamModeButton, perkLimitButton, boostButton, healButton;
+    private Button enabledButton, lobbyButton, modeButton, teamModeButton, perkLimitButton, boostButton, healButton;
     private EditBox teamA, teamB;
 
     public SettingsScreen(CompoundTag t) {
@@ -53,6 +53,12 @@ public final class SettingsScreen extends Screen {
             refresh();
         }).build();
         list.add(Component.translatable("gwopvp.settings.enabled"), null, ONE, enabledButton);
+
+        lobbyButton = Button.builder(Component.empty(), b -> {
+            s.lobby = !s.lobby;
+            refresh();
+        }).build();
+        list.add(Component.translatable("gwopvp.settings.lobby"), () -> s.enabled, ONE, lobbyButton);
 
         modeButton = Button.builder(Component.empty(), b -> {
             s.mode = Mode.byOrdinal(s.mode.ordinal() + 1);
@@ -149,6 +155,7 @@ public final class SettingsScreen extends Screen {
     private void refresh() {
         s.clamp();
         enabledButton.setMessage(onOff(s.enabled));
+        lobbyButton.setMessage(onOff(s.lobby));
         modeButton.setMessage(Component.translatable(s.mode.key()));
         teamModeButton.setMessage(Component.translatable(s.mode.teams ? s.teamMode.key() : "gwopvp.settings.na"));
         perkLimitButton.setMessage(Component.translatable(s.perkLimit.key()));
