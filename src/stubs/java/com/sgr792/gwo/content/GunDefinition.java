@@ -6,6 +6,8 @@ public final class GunDefinition {
     public boolean isMeleeWeapon() { throw new AssertionError(); }
     public int magazineSize() { throw new AssertionError(); }
     public ModuleTree moduleTree() { throw new AssertionError(); }
+    public String creativeCategory() { throw new AssertionError(); }
+    public int creativeSort() { throw new AssertionError(); }
 
     public static final class ModuleTree {
         public boolean enabled() { throw new AssertionError(); }

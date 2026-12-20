@@ -18,7 +18,8 @@ final class PerkBridge {
         List<String[]> out = new ArrayList<>();
         for (Perk p : Perk.values()) {
             ItemStack s = PerkRegistry.createStack(p);
-            out.add(new String[]{p.id(), s.isEmpty() ? p.itemName() : s.getDescriptionId()});
+            String item = s.isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
+            out.add(new String[]{p.id(), s.isEmpty() ? p.itemName() : s.getDescriptionId(), item});
         }
         return out;
     }

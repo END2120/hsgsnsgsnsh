@@ -28,6 +28,10 @@ public final class GwoApi {
         public String name() { throw new AssertionError(); }
         public WeaponKind kind() { throw new AssertionError(); }
         public int magazineSize() { throw new AssertionError(); }
+        public float baseDamage() { throw new AssertionError(); }
+        public double range() { throw new AssertionError(); }
+        public int projectilesPerShot() { throw new AssertionError(); }
+        public int shotCooldownMs() { throw new AssertionError(); }
     }
 
     public static final class AmmoInfo {

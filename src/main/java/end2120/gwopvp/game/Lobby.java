@@ -78,6 +78,7 @@ public final class Lobby {
     public static void onEnabled(MinecraftServer server, ServerPlayer actor) {
         boolean set = ArenaData.get(server).points.containsKey(ArenaData.LOBBY_SPAWN);
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            equipLoadout(sp);
             if (isHost(sp) || sp == actor) continue;
             if (teleportToLobby(sp)) sp.sendSystemMessage(Component.translatable("gwopvp.msg.lobby_moved"));
         }
@@ -138,6 +139,21 @@ public final class Lobby {
     }
 
     // ------------------------------------------------------------------ lobby armory
+    /** Lobby on: give the player their loadout weapons and perks (or a default pistol). */
+    public static void equipLoadout(ServerPlayer sp) {
+        java.util.List<String> weapons = new java.util.ArrayList<>(PlayerStore.loadoutWeapons(sp));
+        if (weapons.size() > 3) weapons = weapons.subList(0, 3);
+        if (weapons.isEmpty()) {
+            for (ResourceLocation id : GwoCompat.weaponIds()) {
+                if (id.getPath().equals("staccato_2011_p")) { weapons.add(id.toString()); break; }
+            }
+            if (weapons.isEmpty()) for (ResourceLocation id : GwoCompat.weaponIds()) {
+                if (!GwoCompat.isMelee(id)) { weapons.add(id.toString()); break; }
+            }
+        }
+        giveLoadout(sp, weapons, PlayerStore.loadoutPerks(sp));
+    }
+
     /** Gives the chosen weapons (loaded, with saved attachments) and perks right away, replacing earlier lobby weapons. */
     public static void giveLoadout(ServerPlayer sp, List<String> weapons, List<String> perks) {
         var inv = sp.getInventory();
@@ -145,14 +161,20 @@ public final class Lobby {
             CustomData cd = inv.getItem(i).get(DataComponents.CUSTOM_DATA);
             if (cd != null && cd.copyTag().getBoolean(LOBBY_TAG)) inv.setItem(i, ItemStack.EMPTY);
         }
+        int first = -1;
         for (String id : weapons) {
             ResourceLocation rl = ResourceLocation.tryParse(id);
             if (rl == null) continue;
             ItemStack w = GwoCompat.createLoaded(rl, PlayerStore.savedModules(sp, id));
             if (w.isEmpty()) continue;
             CustomData.update(DataComponents.CUSTOM_DATA, w, t -> t.putBoolean(LOBBY_TAG, true));
-            if (!inv.add(w)) sp.drop(w, false);
+            int slot = inv.getFreeSlot();
+            if (slot >= 0 && slot < 9) {
+                inv.setItem(slot, w);
+                if (first < 0) first = slot;
+            } else if (!inv.add(w)) sp.drop(w, false);
         }
+        if (first >= 0) Game.selectSlot(sp, first);
         Perks.set(sp, perks);
         sp.inventoryMenu.broadcastChanges();
     }

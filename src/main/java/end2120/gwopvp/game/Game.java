@@ -871,7 +871,10 @@ public final class Game {
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             if (players.containsKey(sp.getUUID()) || PlayerStore.hasSnapshot(sp)) PlayerStore.restore(sp);
             Effects.clearModifiers(sp);
-            if (s.enabled && ArenaData.get(server).settings.lobby) Lobby.teleportToLobby(sp); // wait for the next match
+            if (s.enabled && ArenaData.get(server).settings.lobby) { // back to the lobby with the loadout weapons
+                Lobby.teleportToLobby(sp);
+                Lobby.equipLoadout(sp);
+            }
         }
         ArenaData data = ArenaData.get(server);
         restoreRules(server, data.savedRules);
@@ -1007,13 +1010,39 @@ public final class Game {
         }
         int slot = 0;
         for (ItemStack w : weapons) inv.setItem(slot++, w);
-        for (ItemStack w : weapons) for (ItemStack ammo : GwoCompat.ammoFor(w, 8)) inv.add(ammo);
+        for (ItemStack w : weapons) for (ItemStack ammo : GwoCompat.ammoFor(w, 8)) addToMainInventory(sp, ammo);
         ItemStack plates = GwoCompat.plates(s.platesGiven);
         if (!plates.isEmpty()) inv.add(plates);
-        inv.selected = 0;
+        selectSlot(sp, 0);
         GwoCompat.setPlatePoints(sp, s.initialPlates * 10f);
         Perks.set(sp, perksFor(sp));
         sp.inventoryMenu.broadcastChanges();
+    }
+
+    /** Puts a stack into the main inventory (slots 10-36), not the hotbar; hotbar only if the inventory is full. */
+    static void addToMainInventory(ServerPlayer sp, ItemStack stack) {
+        var inv = sp.getInventory();
+        for (int i = 9; i < 36 && !stack.isEmpty(); i++) {
+            ItemStack cur = inv.getItem(i);
+            if (!cur.isEmpty() && ItemStack.isSameItemSameComponents(cur, stack) && cur.getCount() < cur.getMaxStackSize()) {
+                int move = Math.min(stack.getCount(), cur.getMaxStackSize() - cur.getCount());
+                cur.grow(move);
+                stack.shrink(move);
+            }
+        }
+        for (int i = 9; i < 36 && !stack.isEmpty(); i++) {
+            if (inv.getItem(i).isEmpty()) {
+                inv.setItem(i, stack.copy());
+                stack.setCount(0);
+            }
+        }
+        if (!stack.isEmpty() && !inv.add(stack)) sp.drop(stack, false);
+    }
+
+    /** Select a hotbar slot on the server and the client. */
+    static void selectSlot(ServerPlayer sp, int slot) {
+        sp.getInventory().selected = slot;
+        sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(slot));
     }
 
     /** Loadout weapons filtered by bans and the weapon count, or a default. */

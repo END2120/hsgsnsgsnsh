@@ -20,13 +20,11 @@ import org.joml.Matrix4f;
 
 /**
  * Spawn / objective markers while a marker item is held, and during Search and Destroy:
- * a light beam and a big label (with distance) on each objective, plus the 6 x 6 m plant zone frame.
+ * a light beam on each objective (letters and distances are HUD waypoints).
  */
 public final class WorldRender {
     private WorldRender() {}
 
-    /** Half size of the plant zone, same as the server. */
-    private static final double ZONE = 3.0;
     private static final double FRAME_H = 2.5;
 
     public static void render(RenderLevelStageEvent e) {
@@ -93,7 +91,9 @@ public final class WorldRender {
             for (Map.Entry<Character, ArenaData.Marker> en : ClientState.objectives.entrySet()) {
                 ArenaData.Marker m = en.getValue();
                 if (!m.dim().equals(dim)) continue;
-                boolean planted = snd && ClientState.bomb == ClientState.BOMB_PLANTED && ClientState.site == en.getKey();
+                boolean bombDown = snd && ClientState.bomb == ClientState.BOMB_PLANTED;
+                boolean planted = bombDown && ClientState.site == en.getKey();
+                if (bombDown && !planted) continue; // after the plant only the armed objective is shown
                 int rgb = planted ? 0xFF4A4A : (!snd || ClientState.amAttacker() ? 0xFFC83C : 0x4FE3F0);
                 objective(ps, cam, buf, mc, m, en.getKey(), rgb, planted);
             }
@@ -144,23 +144,14 @@ public final class WorldRender {
         ps.translate(-c.x, -c.y, -c.z);
         Matrix4f mat = ps.last().pose();
 
-        // translucent floor of the plant zone and the light beam
+        // light beam on the objective
         VertexConsumer quads = buf.getBuffer(RenderType.debugQuads());
-        float fy = (float) (y + 0.03);
-        quad(quads, mat, cx - ZONE, fy, cz - ZONE, cx + ZONE, fy, cz - ZONE, cx + ZONE, fy, cz + ZONE, cx - ZONE, fy, cz + ZONE,
-                r, g, b, 0.16f);
         float a = (float) (0.30 * pulse);
         double w = 0.18, top = y + 80;
         quad(quads, mat, cx - w, y, cz, cx + w, y, cz, cx + w, top, cz, cx - w, top, cz, r, g, b, a);
         quad(quads, mat, cx, y, cz - w, cx, y, cz + w, cx, top, cz + w, cx, top, cz - w, r, g, b, a);
         buf.endBatch(RenderType.debugQuads());
 
-        // frame: ground square, top square and corner posts
-        VertexConsumer lines = buf.getBuffer(RenderType.lines());
-        LevelRenderer.renderLineBox(ps, lines, cx - ZONE, y + 0.02, cz - ZONE, cx + ZONE, y + FRAME_H, cz + ZONE, r, g, b, 1f);
-        LevelRenderer.renderLineBox(ps, lines, cx - ZONE + 0.03, y + 0.05, cz - ZONE + 0.03, cx + ZONE - 0.03, y + 0.06,
-                cz + ZONE - 0.03, r, g, b, 1f);
-        buf.endBatch(RenderType.lines());
         ps.popPose();
 
         // in a match the letter + distance are HUD waypoints; while setting up, label it in the world

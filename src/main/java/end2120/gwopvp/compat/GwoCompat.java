@@ -52,6 +52,78 @@ public final class GwoCompat {
         }
     }
 
+    /**
+     * English weapon name whatever the game language: some packs only ship a Chinese display name
+     * (e.g. "沙漠之鹰 双持"), in which case the name is built from the id ("Desert Eagle Dual").
+     */
+    public static String englishName(ResourceLocation id) {
+        String n = weaponName(id);
+        if (!hasCjk(n)) return n;
+        String path = id.getPath();
+        boolean dual = path.endsWith("_dual");
+        String basePath = dual ? path.substring(0, path.length() - 5) : path;
+        String base = null;
+        if (dual) {
+            String bn = weaponName(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), basePath));
+            if (!hasCjk(bn) && !bn.equals(basePath)) base = bn;
+        }
+        if (base == null) base = titleCase(basePath);
+        return dual ? base + " Dual" : base;
+    }
+
+    private static boolean hasCjk(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            Character.UnicodeScript sc = Character.UnicodeScript.of(s.codePointAt(i));
+            if (sc == Character.UnicodeScript.HAN || sc == Character.UnicodeScript.HIRAGANA || sc == Character.UnicodeScript.KATAKANA
+                    || sc == Character.UnicodeScript.HANGUL) return true;
+        }
+        return false;
+    }
+
+    private static String titleCase(String path) {
+        StringBuilder b = new StringBuilder();
+        for (String part : path.split("_")) {
+            if (part.isEmpty()) continue;
+            if (b.length() > 0) b.append(' ');
+            b.append(part.length() <= 1 ? part.toUpperCase(java.util.Locale.ROOT)
+                    : Character.toUpperCase(part.charAt(0)) + part.substring(1));
+        }
+        return b.toString();
+    }
+
+    /** "assault_rifle" etc. from the weapon definition ("" if unknown). */
+    public static String category(ResourceLocation id) {
+        try {
+            GunDefinition def = WeaponContentRegistry.get(id);
+            String c = def == null ? null : def.creativeCategory();
+            if (c != null && !c.isBlank()) return c;
+        } catch (Throwable ignored) {
+        }
+        return isMelee(id) ? "melee" : "";
+    }
+
+    public static int sortKey(ResourceLocation id) {
+        try {
+            GunDefinition def = WeaponContentRegistry.get(id);
+            return def == null ? 0 : def.creativeSort();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** Damage, rounds per minute, range, magazine (0 when unknown). */
+    public static float[] stats(ResourceLocation id) {
+        try {
+            GwoApi.WeaponInfo w = GwoApi.weapon(id).orElse(null);
+            if (w == null) return new float[4];
+            float dmg = w.baseDamage() * Math.max(1, w.projectilesPerShot());
+            float rpm = w.shotCooldownMs() > 0 ? 60000f / w.shotCooldownMs() : 0;
+            return new float[]{dmg, rpm, (float) w.range(), w.magazineSize()};
+        } catch (Throwable t) {
+            return new float[4];
+        }
+    }
+
     public static boolean isMelee(ResourceLocation id) {
         try {
             return GwoApi.weapon(id).map(w -> w.kind() == GwoApi.WeaponKind.MELEE).orElse(false);

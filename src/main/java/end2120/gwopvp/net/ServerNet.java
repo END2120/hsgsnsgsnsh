@@ -85,8 +85,15 @@ public final class ServerNet {
             if (banned != null && banned.contains(id.toString())) continue;
             CompoundTag e = new CompoundTag();
             e.putString("id", id.toString());
-            e.putString("name", GwoCompat.weaponName(id));
+            e.putString("name", GwoCompat.englishName(id));
             e.putBoolean("melee", GwoCompat.isMelee(id));
+            e.putString("category", GwoCompat.category(id));
+            e.putInt("sort", GwoCompat.sortKey(id));
+            float[] st = GwoCompat.stats(id);
+            e.putFloat("damage", st[0]);
+            e.putFloat("rpm", st[1]);
+            e.putFloat("range", st[2]);
+            e.putFloat("mag", st[3]);
             l.add(e);
         }
         return l;
@@ -99,6 +106,7 @@ public final class ServerNet {
             CompoundTag e = new CompoundTag();
             e.putString("id", p[0]);
             e.putString("key", p[1]);
+            if (p.length > 2) e.putString("item", p[2]);
             l.add(e);
         }
         return l;

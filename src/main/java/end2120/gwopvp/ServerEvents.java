@@ -78,7 +78,10 @@ public final class ServerEvents {
         } else {
             if (PlayerStore.hasSnapshot(sp)) PlayerStore.restore(sp);
             else end2120.gwopvp.game.Effects.clearModifiers(sp);
-            if (Lobby.active(sp.server) && !Lobby.isHost(sp)) Lobby.teleportToLobby(sp);
+            if (Lobby.active(sp.server)) {
+                Lobby.equipLoadout(sp);
+                if (!Lobby.isHost(sp)) Lobby.teleportToLobby(sp);
+            }
             CompoundTag off = new CompoundTag();
             off.putBoolean("active", false);
             Net.send(sp, "state", off);
