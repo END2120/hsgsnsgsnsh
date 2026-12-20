@@ -35,6 +35,21 @@ public final class Overlay {
     public static void banner(CompoundTag t) {
         banner = t;
         bannerStart = System.currentTimeMillis();
+        int place = t.getInt("place");
+        var snd = switch (t.getString("kind")) {
+            case "round_win" -> end2120.gwopvp.Sounds.ROUND_WIN;
+            case "round_loss" -> end2120.gwopvp.Sounds.ROUND_LOSS;
+            case "switching_sides" -> end2120.gwopvp.Sounds.SWITCH_SIDES;
+            case "victory" -> end2120.gwopvp.Sounds.VICTORY;
+            case "defeat" -> end2120.gwopvp.Sounds.DEFEAT;
+            case "place" -> place <= 3 ? end2120.gwopvp.Sounds.DRAW : end2120.gwopvp.Sounds.DEFEAT;
+            default -> end2120.gwopvp.Sounds.DRAW;
+        };
+        ui(snd.get(), 1.0f);
+    }
+
+    static void ui(net.minecraft.sounds.SoundEvent sound, float volume) {
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, 1.0f, volume));
     }
 
     public static boolean bannerVisible() {
@@ -48,6 +63,7 @@ public final class Overlay {
 
     public static void popup(CompoundTag t) {
         popups.addFirst(new Popup(t.getInt("amount"), t.getString("label"), System.currentTimeMillis()));
+        ui(end2120.gwopvp.Sounds.SCORE.get(), 0.8f);
         while (popups.size() > 5) popups.removeLast();
     }
 

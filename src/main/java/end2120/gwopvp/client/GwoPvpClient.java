@@ -58,8 +58,8 @@ public final class GwoPvpClient {
 
     private static void layers(RegisterGuiLayersEvent e) {
         e.registerAboveAll(id("match_hud"), Hud::render);
-        e.registerAboveAll(id("scoreboard"), Hud::renderScoreboard);
         e.registerAboveAll(id("banner"), Overlay::renderBanner);
+        e.registerAboveAll(id("scoreboard"), Hud::renderScoreboard); // TAB wins over the result banner
         e.registerAboveAll(id("fade"), Overlay::renderFade);
     }
 

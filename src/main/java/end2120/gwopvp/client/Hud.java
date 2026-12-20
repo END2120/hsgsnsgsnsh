@@ -240,7 +240,8 @@ public final class Hud {
     private static boolean nearObjective(Minecraft mc) {
         for (var m : ClientState.objectives.values()) {
             if (!m.dim().equals(mc.player.level().dimension())) continue;
-            if (mc.player.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(m.pos())) <= 10.0) return true;
+            double dx = Math.abs(mc.player.getX() - (m.pos().getX() + 0.5)), dz = Math.abs(mc.player.getZ() - (m.pos().getZ() + 0.5));
+            if (dx <= 3.0 && dz <= 3.0) return true;
         }
         return false;
     }

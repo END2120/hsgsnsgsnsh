@@ -19,9 +19,16 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
-/** Draws spawn / objective markers while a marker item is held, and S&D objective labels during a match. */
+/**
+ * Spawn / objective markers while a marker item is held, and during Search and Destroy:
+ * a light beam and a big label (with distance) on each objective, plus the 6 x 6 m plant zone frame.
+ */
 public final class WorldRender {
     private WorldRender() {}
+
+    /** Half size of the plant zone, same as the server. */
+    private static final double ZONE = 3.0;
+    private static final double FRAME_H = 2.5;
 
     public static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
@@ -29,7 +36,8 @@ public final class WorldRender {
         if (mc.player == null || mc.level == null) return;
         MarkerItem.Kind held = heldKind(mc.player.getMainHandItem());
         if (held == null) held = heldKind(mc.player.getOffhandItem());
-        boolean snd = ClientState.active && ClientState.mode == Mode.SEARCH_AND_DESTROY && ClientState.phase >= ClientState.PHASE_PREPARE;
+        boolean snd = ClientState.pvpOn() && ClientState.active && ClientState.mode == Mode.SEARCH_AND_DESTROY
+                && ClientState.phase >= ClientState.PHASE_PREPARE;
         if (held == null && !snd) return;
 
         PoseStack ps = e.getPoseStack();
@@ -38,44 +46,37 @@ public final class WorldRender {
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         var dim = mc.level.dimension();
 
-        if (held != null) {
-            Map<Character, ArenaData.Marker> map = held == MarkerItem.Kind.SPAWN ? ClientState.spawns : ClientState.objectives;
-            float r = held == MarkerItem.Kind.SPAWN ? 0.3f : 1f, g = held == MarkerItem.Kind.SPAWN ? 0.9f : 0.75f,
-                    b = held == MarkerItem.Kind.SPAWN ? 1f : 0.2f;
+        if (held == MarkerItem.Kind.SPAWN) {
             VertexConsumer lines = buf.getBuffer(RenderType.lines());
             ps.pushPose();
             ps.translate(-c.x, -c.y, -c.z);
-            for (ArenaData.Marker m : map.values()) {
+            for (ArenaData.Marker m : ClientState.spawns.values()) {
                 if (!m.dim().equals(dim)) continue;
-                LevelRenderer.renderLineBox(ps, lines, new AABB(m.pos()).deflate(0.05), r, g, b, 1f);
-                if (held == MarkerItem.Kind.SPAWN) {
-                    // facing direction
-                    Vec3 base = Vec3.atBottomCenterOf(m.pos()).add(0, 0.05, 0);
-                    double dx = -Math.sin(Math.toRadians(m.yaw())) * 0.9, dz = Math.cos(Math.toRadians(m.yaw())) * 0.9;
-                    LevelRenderer.renderLineBox(ps, lines, new AABB(base.x + dx - 0.08, base.y, base.z + dz - 0.08,
-                            base.x + dx + 0.08, base.y + 0.16, base.z + dz + 0.08), r, g, b, 1f);
-                }
+                LevelRenderer.renderLineBox(ps, lines, new AABB(m.pos()).deflate(0.05), 0.3f, 0.9f, 1f, 1f);
+                Vec3 base = Vec3.atBottomCenterOf(m.pos()).add(0, 0.05, 0);
+                double dx = -Math.sin(Math.toRadians(m.yaw())) * 0.9, dz = Math.cos(Math.toRadians(m.yaw())) * 0.9;
+                LevelRenderer.renderLineBox(ps, lines, new AABB(base.x + dx - 0.08, base.y, base.z + dz - 0.08,
+                        base.x + dx + 0.08, base.y + 0.16, base.z + dz + 0.08), 0.3f, 0.9f, 1f, 1f);
             }
             ps.popPose();
             buf.endBatch(RenderType.lines());
-            int color = held == MarkerItem.Kind.SPAWN ? 0x4FE3F0 : 0xFFC040;
-            String prefix = held == MarkerItem.Kind.SPAWN ? "SPAWN " : "OBJ ";
-            for (Map.Entry<Character, ArenaData.Marker> en : map.entrySet()) {
+            for (Map.Entry<Character, ArenaData.Marker> en : ClientState.spawns.entrySet()) {
                 ArenaData.Marker m = en.getValue();
                 if (!m.dim().equals(dim)) continue;
-                label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(m.pos()).add(0, 1.6, 0), prefix + en.getKey(), color);
+                label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(m.pos()).add(0, 1.6, 0), "SPAWN " + en.getKey(), 0x4FE3F0, 1f);
             }
         }
-        if (snd) {
+
+        if (held == MarkerItem.Kind.OBJECTIVE || snd) {
             for (Map.Entry<Character, ArenaData.Marker> en : ClientState.objectives.entrySet()) {
                 ArenaData.Marker m = en.getValue();
                 if (!m.dim().equals(dim)) continue;
-                boolean planted = ClientState.bomb == ClientState.BOMB_PLANTED && ClientState.site == en.getKey();
-                int color = planted ? 0xFF4A4A : (ClientState.amAttacker() ? 0xFFD84A : 0x4FE3F0);
-                label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(m.pos()).add(0, 2.2, 0), String.valueOf(en.getKey()), color);
+                boolean planted = snd && ClientState.bomb == ClientState.BOMB_PLANTED && ClientState.site == en.getKey();
+                int rgb = planted ? 0xFF4A4A : (!snd || ClientState.amAttacker() ? 0xFFC83C : 0x4FE3F0);
+                objective(ps, cam, buf, mc, m, en.getKey(), rgb, planted);
             }
-            if (ClientState.bomb == ClientState.BOMB_PLANTED && ClientState.bombPos != null) {
-                label(ps, cam, buf, mc.font, ClientState.bombPos.add(0, 0.9, 0), "BOMB", 0xFF4A4A);
+            if (snd && ClientState.bomb == ClientState.BOMB_PLANTED && ClientState.bombPos != null) {
+                label(ps, cam, buf, mc.font, ClientState.bombPos.add(0, 0.9, 0), "BOMB", 0xFF4A4A, 0.8f);
             }
         }
         buf.endBatch();
@@ -87,8 +88,64 @@ public final class WorldRender {
         return null;
     }
 
-    /** Billboard text visible through walls; grows with distance so it stays readable. */
-    private static void label(PoseStack ps, Camera cam, MultiBufferSource buf, Font font, Vec3 at, String text, int rgb) {
+    /** Beam, plant zone frame (with a faint floor) and the letter + distance label. */
+    private static void objective(PoseStack ps, Camera cam, MultiBufferSource.BufferSource buf, Minecraft mc,
+                                  ArenaData.Marker m, char letter, int rgb, boolean planted) {
+        Vec3 c = cam.getPosition();
+        double cx = m.pos().getX() + 0.5, cz = m.pos().getZ() + 0.5, y = m.pos().getY();
+        float r = ((rgb >> 16) & 0xFF) / 255f, g = ((rgb >> 8) & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
+        double pulse = planted ? 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 120.0) : 1.0;
+
+        ps.pushPose();
+        ps.translate(-c.x, -c.y, -c.z);
+        Matrix4f mat = ps.last().pose();
+
+        // translucent floor of the plant zone and the light beam
+        VertexConsumer quads = buf.getBuffer(RenderType.debugQuads());
+        float fy = (float) (y + 0.03);
+        quad(quads, mat, cx - ZONE, fy, cz - ZONE, cx + ZONE, fy, cz - ZONE, cx + ZONE, fy, cz + ZONE, cx - ZONE, fy, cz + ZONE,
+                r, g, b, 0.16f);
+        float a = (float) (0.30 * pulse);
+        double w = 0.18, top = y + 80;
+        quad(quads, mat, cx - w, y, cz, cx + w, y, cz, cx + w, top, cz, cx - w, top, cz, r, g, b, a);
+        quad(quads, mat, cx, y, cz - w, cx, y, cz + w, cx, top, cz + w, cx, top, cz - w, r, g, b, a);
+        buf.endBatch(RenderType.debugQuads());
+
+        // frame: ground square, top square and corner posts
+        VertexConsumer lines = buf.getBuffer(RenderType.lines());
+        LevelRenderer.renderLineBox(ps, lines, cx - ZONE, y + 0.02, cz - ZONE, cx + ZONE, y + FRAME_H, cz + ZONE, r, g, b, 1f);
+        LevelRenderer.renderLineBox(ps, lines, cx - ZONE + 0.03, y + 0.05, cz - ZONE + 0.03, cx + ZONE - 0.03, y + 0.06,
+                cz + ZONE - 0.03, r, g, b, 1f);
+        buf.endBatch(RenderType.lines());
+        ps.popPose();
+
+        // label: letter, plus distance under it
+        Vec3 at = new Vec3(cx, y + FRAME_H + 0.8, cz);
+        int dist = (int) Math.round(mc.player.position().distanceTo(new Vec3(cx, y, cz)));
+        label(ps, cam, buf, mc.font, at, String.valueOf(letter), rgb, 2.6f);
+        label(ps, cam, buf, mc.font, at.add(0, -0.01, 0), "", rgb, 1f, dist + "m");
+    }
+
+    private static void quad(VertexConsumer v, Matrix4f m, double x1, double y1, double z1, double x2, double y2, double z2,
+                             double x3, double y3, double z3, double x4, double y4, double z4, float r, float g, float b, float a) {
+        // both windings so the face shows from either side
+        v.addVertex(m, (float) x1, (float) y1, (float) z1).setColor(r, g, b, a);
+        v.addVertex(m, (float) x2, (float) y2, (float) z2).setColor(r, g, b, a);
+        v.addVertex(m, (float) x3, (float) y3, (float) z3).setColor(r, g, b, a);
+        v.addVertex(m, (float) x4, (float) y4, (float) z4).setColor(r, g, b, a);
+        v.addVertex(m, (float) x4, (float) y4, (float) z4).setColor(r, g, b, a);
+        v.addVertex(m, (float) x3, (float) y3, (float) z3).setColor(r, g, b, a);
+        v.addVertex(m, (float) x2, (float) y2, (float) z2).setColor(r, g, b, a);
+        v.addVertex(m, (float) x1, (float) y1, (float) z1).setColor(r, g, b, a);
+    }
+
+    private static void label(PoseStack ps, Camera cam, MultiBufferSource buf, Font font, Vec3 at, String text, int rgb, float size) {
+        label(ps, cam, buf, font, at, text, rgb, size, null);
+    }
+
+    /** Billboard text visible through walls; grows with distance so it stays readable. Optional small line below. */
+    private static void label(PoseStack ps, Camera cam, MultiBufferSource buf, Font font, Vec3 at, String text, int rgb, float size,
+                              String below) {
         Vec3 c = cam.getPosition();
         double dist = at.distanceTo(c);
         float scale = 0.03f * (float) Math.max(1.0, dist / 8.0);
@@ -96,9 +153,19 @@ public final class WorldRender {
         ps.translate(at.x - c.x, at.y - c.y, at.z - c.z);
         ps.mulPose(cam.rotation());
         ps.scale(scale, -scale, scale);
-        Matrix4f m = ps.last().pose();
-        float x = -font.width(text) / 2f;
-        font.drawInBatch(text, x, 0, 0xFF000000 | rgb, false, m, buf, Font.DisplayMode.SEE_THROUGH, 0x60000000, 0xF000F0);
+        if (!text.isEmpty()) {
+            ps.pushPose();
+            ps.scale(size, size, size);
+            Matrix4f m = ps.last().pose();
+            font.drawInBatch(text, -font.width(text) / 2f, -4, 0xFF000000 | rgb, false, m, buf, Font.DisplayMode.SEE_THROUGH,
+                    0x70000000, 0xF000F0);
+            ps.popPose();
+        }
+        if (below != null) {
+            Matrix4f m = ps.last().pose();
+            font.drawInBatch(below, -font.width(below) / 2f, 16, 0xFFFFFFFF, false, m, buf, Font.DisplayMode.SEE_THROUGH,
+                    0x70000000, 0xF000F0);
+        }
         ps.popPose();
     }
 }

@@ -92,7 +92,7 @@ public final class SettingsScreen extends Screen {
         list.add(Component.translatable("gwopvp.settings.perk_limit"), () -> !perks.isEmpty(), ONE, perkLimitButton);
 
         number("gwopvp.settings.initial_plates", null, () -> 0, () -> 3, 1, () -> s.initialPlates, v -> s.initialPlates = v, String::valueOf);
-        number("gwopvp.settings.plates_given", null, () -> 1, () -> 10, 1, () -> s.platesGiven, v -> s.platesGiven = v, String::valueOf);
+        number("gwopvp.settings.plates_given", null, () -> 0, () -> 10, 1, () -> s.platesGiven, v -> s.platesGiven = v, String::valueOf);
         number("gwopvp.settings.weapon_count", null, () -> 1, () -> 3, 1, () -> s.weaponCount, v -> s.weaponCount = v, String::valueOf);
 
         boostButton = Button.builder(Component.empty(), b -> {

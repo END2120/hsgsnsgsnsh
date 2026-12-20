@@ -29,6 +29,7 @@ public final class GwoPvp {
 
     public GwoPvp(IEventBus modBus, ModContainer container) {
         ITEMS.register(modBus);
+        Sounds.SOUNDS.register(modBus);
         modBus.addListener(Net::register);
         modBus.addListener(GwoPvp::creativeTab);
         NeoForge.EVENT_BUS.register(ServerEvents.class);

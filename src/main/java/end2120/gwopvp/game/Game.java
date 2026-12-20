@@ -54,7 +54,8 @@ public final class Game {
     public static final int GAME_BANNER = 8 * 20;
     public static final int PLANT_TICKS = 10 * 20;
     public static final int BOMB_TIMER = 50 * 20;
-    public static final double PLANT_RANGE = 10.0;
+    /** Plant zone: square of +-3 m around the objective (any height). */
+    public static final double PLANT_HALF = 3.0;
     public static final double DEFUSE_RANGE = 3.0;
     public static final int FADE_OUT = 8, FADE_HOLD = 6, FADE_IN = 12;
 
@@ -385,9 +386,9 @@ public final class Game {
                 if (--phaseLeft <= 0) {
                     phase = Phase.PLAYING;
                     dirty = true;
-                    playToAll(SoundEvents.NOTE_BLOCK_PLING.value(), 1.6f);
-                } else if (phaseLeft % 20 == 0 && phaseLeft <= 100) {
-                    playToAll(SoundEvents.NOTE_BLOCK_HAT.value(), 1.0f);
+                    playToAll(end2120.gwopvp.Sounds.COUNTDOWN_GO.get(), 1.0f);
+                } else if (phaseLeft % 20 == 0) {
+                    playToAll(phaseLeft <= 60 ? end2120.gwopvp.Sounds.COUNTDOWN_FINAL.get() : end2120.gwopvp.Sounds.COUNTDOWN_TICK.get(), 1.0f);
                 }
             }
             case PLAYING -> tickPlaying();
@@ -501,13 +502,8 @@ public final class Game {
     private void tickSearchAndDestroy() {
         int defender = 1 - attackerTeam;
         if (bomb == BombState.PLANTED) {
-            if (plantedLevel != null && plantedPos != null) {
-                int every = clock <= 200 ? 10 : 20;
-                if (clock % every == 0) {
-                    plantedLevel.playSound(null, plantedPos.x, plantedPos.y, plantedPos.z, SoundEvents.NOTE_BLOCK_BIT.value(),
-                            SoundSource.PLAYERS, 1.5f, 1.8f);
-                }
-            }
+            int every = clock <= 60 ? 5 : clock <= 200 ? 10 : 20;
+            if (clock % every == 0) playToAll(end2120.gwopvp.Sounds.BOMB_BEEP.get(), 1.0f); // heard everywhere
             if (clock <= 0) {
                 detonate();
                 endRound(attackerTeam, "gwopvp.reason.detonated");
@@ -534,7 +530,17 @@ public final class Game {
         if (level == null) level = server.overworld();
         Vec3 base = a == null ? Vec3.atBottomCenterOf(level.getSharedSpawnPos()) : Vec3.atBottomCenterOf(a.pos());
         float yaw = a == null ? 0 : a.yaw();
-        double dx = -Mth.sin(yaw * Mth.DEG_TO_RAD) * 2.0, dz = Mth.cos(yaw * Mth.DEG_TO_RAD) * 2.0;
+        // a few blocks in front of the spawn so nobody picks it up just by spawning
+        double dist = 2.0;
+        for (double d : new double[]{4.5, 4.0, 3.5, 3.0}) {
+            BlockPos at = BlockPos.containing(base.x - Mth.sin(yaw * Mth.DEG_TO_RAD) * d, base.y + 0.1, base.z + Mth.cos(yaw * Mth.DEG_TO_RAD) * d);
+            if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()
+                    && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()) {
+                dist = d;
+                break;
+            }
+        }
+        double dx = -Mth.sin(yaw * Mth.DEG_TO_RAD) * dist, dz = Mth.cos(yaw * Mth.DEG_TO_RAD) * dist;
         ItemEntity e = new ItemEntity(level, base.x + dx, base.y + 0.3, base.z + dz, new ItemStack(GwoPvp.BOMB.get()));
         e.setDeltaMovement(Vec3.ZERO);
         e.setUnlimitedLifetime();
@@ -643,7 +649,7 @@ public final class Game {
                 sp.displayClientMessage(Component.translatable("gwopvp.msg.need_weapon"), true);
                 return;
             }
-            char site = nearestSite(sp, PLANT_RANGE);
+            char site = siteAt(sp);
             if (site == 0) {
                 sp.displayClientMessage(Component.translatable("gwopvp.msg.not_near_site"), true);
                 return;
@@ -657,6 +663,7 @@ public final class Game {
                     sp.getYRot(), sp.getXRot());
         }
         Effects.setFrozen(sp, true);
+        sp.playNotifySound(end2120.gwopvp.Sounds.ACTION_START.get(), SoundSource.MASTER, 0.9f, 1f);
         dirty = true;
     }
 
@@ -681,14 +688,17 @@ public final class Game {
         for (GamePlayer gp : players.values()) gp.action = null;
     }
 
-    private char nearestSite(ServerPlayer sp, double range) {
+    /** The objective whose plant zone (square, height ignored) the player stands in, or 0. */
+    private char siteAt(ServerPlayer sp) {
         char best = 0;
-        double bestD = range;
+        double bestD = Double.MAX_VALUE;
         for (Map.Entry<Character, ArenaData.Marker> e : ArenaData.get(server).objectives.entrySet()) {
             ArenaData.Marker m = e.getValue();
             if (!m.dim().equals(sp.level().dimension())) continue;
-            double d = sp.position().distanceTo(Vec3.atBottomCenterOf(m.pos()));
-            if (d <= bestD) {
+            double dx = Math.abs(sp.getX() - (m.pos().getX() + 0.5)), dz = Math.abs(sp.getZ() - (m.pos().getZ() + 0.5));
+            if (dx > PLANT_HALF || dz > PLANT_HALF) continue;
+            double d = dx * dx + dz * dz;
+            if (d < bestD) {
                 bestD = d;
                 best = e.getKey();
             }
@@ -743,7 +753,7 @@ public final class Game {
         plantedEntity = e;
         award(sp, gp, 150, "plant");
         broadcast(Component.translatable("gwopvp.msg.planted", String.valueOf(a.site)).withStyle(ChatFormatting.GOLD));
-        playToAll(SoundEvents.NOTE_BLOCK_BELL.value(), 0.6f);
+        playToAll(end2120.gwopvp.Sounds.BOMB_PLANTED.get(), 1.0f);
         for (GamePlayer o : players.values()) o.defuseProgress = 0;
         dirty = true;
     }
@@ -753,6 +763,7 @@ public final class Game {
         if (plantedEntity != null) plantedEntity.discard();
         plantedEntity = null;
         award(sp, gp, 150, "defuse");
+        playToAll(end2120.gwopvp.Sounds.BOMB_DEFUSED.get(), 1.0f);
         endRound(1 - attackerTeam, "gwopvp.reason.defused");
     }
 
@@ -818,7 +829,6 @@ public final class Game {
             else kind = winner == my ? "victory" : "defeat";
             sendBanner(sp, kind, 0, reasonKey, args, my, GAME_BANNER);
         }
-        playToAll(SoundEvents.PLAYER_LEVELUP, 0.8f);
         dirty = true;
     }
 
@@ -833,7 +843,6 @@ public final class Game {
             String kind = place == 1 ? "victory" : (place == 0 ? "draw" : "place");
             sendBanner(sp, kind, place, "gwopvp.reason.time", new String[0], 0, GAME_BANNER);
         }
-        playToAll(SoundEvents.PLAYER_LEVELUP, 0.8f);
         dirty = true;
     }
 

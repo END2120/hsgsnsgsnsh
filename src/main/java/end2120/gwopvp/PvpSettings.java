@@ -38,7 +38,7 @@ public final class PvpSettings {
         if (mode.rounds()) rounds = Mth.clamp(rounds, mode.minRounds, mode.maxRounds);
         else rounds = Mth.clamp(rounds, 1, 12);
         initialPlates = Mth.clamp(initialPlates, 0, 3);
-        platesGiven = Mth.clamp(platesGiven, 1, 10);
+        platesGiven = Mth.clamp(platesGiven, 0, 10);
         weaponCount = Mth.clamp(weaponCount, 1, 3);
         teamA = cleanName(teamA, "ALPHA");
         teamB = cleanName(teamB, "BRAVO");
