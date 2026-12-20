@@ -2,12 +2,23 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "gwopvp:tektur.ttf",
+      "file": "gwopvp:roboto_condensed_semibold.ttf",
       "size": 9.0,
-      "oversample": 4.0,
+      "oversample": 6.0,
       "shift": [
         0.0,
-        0.5
+        0.0
+      ],
+      "skip": []
+    },
+    {
+      "type": "ttf",
+      "file": "gwopvp:noto_jp_bold.ttf",
+      "size": 10.0,
+      "oversample": 6.0,
+      "shift": [
+        0.0,
+        -0.9
       ],
       "skip": []
     },

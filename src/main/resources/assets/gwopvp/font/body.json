@@ -1,0 +1,30 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "gwopvp:roboto_condensed_medium.ttf",
+      "size": 9.0,
+      "oversample": 6.0,
+      "shift": [
+        0.0,
+        0.0
+      ],
+      "skip": []
+    },
+    {
+      "type": "ttf",
+      "file": "gwopvp:noto_jp_medium.ttf",
+      "size": 10.0,
+      "oversample": 6.0,
+      "shift": [
+        0.0,
+        -0.9
+      ],
+      "skip": []
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

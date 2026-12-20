@@ -56,25 +56,25 @@ public final class Hud {
         }
         int statusColor = mine > theirs ? CYAN : mine < theirs ? RED : WHITE;
         // two rows like the reference: [my score] status / bar, [their score] clock / bar; round under them
-        float ns = 1.45f;
+        float ns = 1.2f;
         Component mc = Draw.num(String.valueOf(mine)), tc = Draw.num(String.valueOf(theirs));
-        float col = x + Math.max(9, Math.max(Draw.width(mc), Draw.width(tc))) * ns + 6;
-        float barW = 58;
+        float col = x + Math.max(9, Math.max(Draw.width(mc), Draw.width(tc))) * ns + 8;
+        float barW = 50;
         boolean rounds = mode.rounds() && mode != Mode.FREE_FOR_ALL;
         Draw.text(g, mc, x, y, ns, WHITE, -1, true);
-        Draw.text(g, Draw.hud(status.toUpperCase(Locale.ROOT)), col, y + 4.5f, 0.9f, statusColor, -1, true);
-        if (rounds) Draw.segments(g, x, y + 16, barW, Math.max(1, target), mine, false, CYAN, 0x504FE3F0);
-        else Draw.bar(g, x, y + 16, x + barW, mine / (float) Math.max(1, target), CYAN, false);
+        Draw.text(g, Draw.hud(status.toUpperCase(Locale.ROOT)), col, y + 3.2f, 1f, statusColor, -1, true);
+        if (rounds) Draw.segments(g, x, y + 14, barW, Math.max(1, target), mine, false, CYAN, 0x664FE3F0);
+        else Draw.bar(g, x, y + 15, x + barW, mine / (float) Math.max(1, target), CYAN, false);
         int y2 = y + 21;
         int timeColor = ClientState.bomb == ClientState.BOMB_PLANTED ? RED : WHITE;
-        Draw.text(g, tc, x, y2, ns, 0xFFDADDE0, -1, true);
-        Draw.text(g, Draw.hud(clockText(false)), col, y2 + 4.5f, 0.9f, timeColor, -1, true);
-        if (rounds) Draw.segments(g, x, y2 + 16, barW, Math.max(1, target), theirs, false, RED, 0x50FF4A4A);
-        else Draw.bar(g, x, y2 + 16, x + barW, theirs / (float) Math.max(1, target), RED, false);
-        int ly = y2 + 22;
+        Draw.text(g, tc, x, y2, ns, WHITE, -1, true);
+        Draw.text(g, Draw.hud(clockText(false)), col, y2 + 3.2f, 1f, timeColor, -1, true);
+        if (rounds) Draw.segments(g, x, y2 + 14, barW, Math.max(1, target), theirs, false, RED, 0x66FF4A4A);
+        else Draw.bar(g, x, y2 + 15, x + barW, theirs / (float) Math.max(1, target), RED, false);
+        int ly = y2 + 21;
         if (rounds) {
             String r = Component.translatable("gwopvp.hud.round", ClientState.round).getString().toUpperCase(Locale.ROOT);
-            Draw.text(g, Draw.hud(r), x, ly, 0.8f, GREY, -1, true);
+            Draw.text(g, Draw.hud(r), x, ly, 0.85f, GREY, -1, true);
             ly += 9;
         }
         if (ClientState.boost > 0) {
@@ -104,7 +104,7 @@ public final class Hud {
     // ------------------------------------------------------------------ top centre (S&D / Gunfight)
     private static void topCenter(GuiGraphics g) {
         float cx = g.guiWidth() / 2f;
-        int y = 5;
+        int y = 6;
         int my = ClientState.viewTeam();
         int[] total = ClientState.total, alive = ClientState.alive;
         boolean snd = ClientState.mode == Mode.SEARCH_AND_DESTROY;
@@ -126,28 +126,28 @@ public final class Hud {
         }
         Component lc = Draw.hud(line.toUpperCase(Locale.ROOT));
         // one dark panel behind the icons and the clock, sized to whichever is wider
-        float ih = 9, iw = Draw.iconWidth(ih), step = iw + 3, centre = 9;
+        float ih = 9, iw = Draw.iconWidth(ih), step = iw + 3.5f, centre = 9;
         int perSide = Math.max(1, Math.max(total[0], total[1]));
-        float half = centre + 4 + perSide * step;
-        float pw = Math.max(half, Draw.width(lc) / 2f + 8) + 6;
-        g.fill(Math.round(cx - pw), y - 3, Math.round(cx + pw), y + 25, 0x8C0E161D);
-        g.fill(Math.round(cx - pw), y + 25, Math.round(cx + pw), y + 26, 0x30FFFFFF);
-        // own team to the left (nearest first), enemies to the right, mirrored around the centre icon
-        for (int i = 0; i < total[my]; i++) {
-            float ix = cx - centre - 4 - iw - i * step;
-            Tex.icon(g, i < alive[my] ? "person" : "skull", ix + iw / 2 - ih / 2, y, ih, i < alive[my] ? CYAN : 0xEDEDED, 1f);
-        }
-        for (int i = 0; i < total[1 - my]; i++) {
-            float ix = cx + centre + 4 + i * step;
-            Tex.icon(g, i < alive[1 - my] ? "person" : "skull", ix + iw / 2 - ih / 2, y, ih, i < alive[1 - my] ? RED : 0xEDEDED, 1f);
+        float half = centre + 5 + perSide * step;
+        float bw = Math.max(half, Draw.width(lc) / 2f + 10) * 2 + 60;
+        Tex.band(g, cx - bw / 2f, y - 7, bw, 36, 1f);
+        // own team to the left, enemies to the right; fallen players (skulls) nearest the centre, as in the reference
+        for (int side = 0; side < 2; side++) {
+            int team = side == 0 ? my : 1 - my;
+            int dead = Math.max(0, total[team] - alive[team]);
+            for (int i = 0; i < total[team]; i++) {
+                float ix = side == 0 ? cx - centre - 5 - iw - i * step : cx + centre + 5 + i * step;
+                boolean down = i < dead;
+                Tex.icon(g, down ? "skull" : "person", ix + iw / 2 - ih / 2, y, ih, down ? 0xF2F2F2 : (side == 0 ? CYAN : RED) & 0xFFFFFF, 1f);
+            }
         }
         // centre: bomb case, the armed site, or the Gunfight round
         if (!snd) {
-            Draw.text(g, Draw.num(String.valueOf(ClientState.round)), cx, y - 1.5f, 1.15f, WHITE, 0, false);
+            Draw.text(g, Draw.num(String.valueOf(ClientState.round)), cx, y - 1f, 1f, WHITE, 0, true);
         } else if (planted && ClientState.site != 0) {
-            Tex.site(g, cx, y + 4.5f, 7, String.valueOf(ClientState.site), 1f);
+            Tex.site(g, cx, y + 4.5f, 7.5f, String.valueOf(ClientState.site), 1f, true);
         } else {
-            Tex.icon(g, "bomb", cx - 6.5f, y - 2f, 13, ClientState.iCarryBomb() ? YELLOW : 0xD6DEE4, 1f);
+            Tex.icon(g, "bomb", cx - 6.5f, y - 2f, 13, ClientState.iCarryBomb() ? YELLOW & 0xFFFFFF : 0xE6ECF0, 1f);
         }
         Draw.text(g, lc, cx, y + 14, 1f, color, 0, true);
         // bomb carrier info under the panel
@@ -159,7 +159,7 @@ public final class Hud {
                 carry = n != null ? Component.translatable("gwopvp.hud.carrier", n).getString()
                         : ClientState.bomb == ClientState.BOMB_DROPPED ? Overlay.tr("gwopvp.hud.bomb_dropped") : null;
             }
-            if (carry != null) Draw.text(g, Draw.hud(carry.toUpperCase(Locale.ROOT)), cx, y + 30, 0.85f, YELLOW, 0, true);
+            if (carry != null) Draw.text(g, Draw.hud(carry.toUpperCase(Locale.ROOT)), cx, y + 25, 0.9f, YELLOW, 0, true);
         }
     }
 
@@ -191,13 +191,13 @@ public final class Hud {
             }
             int dist = (int) Math.round(Projection.distance(pos));
             if (s[2] > 0) {
-                Draw.text(g, Draw.hud(Overlay.tr(label).toUpperCase(Locale.ROOT)), x, y - 17.5f, 0.75f, 0xFFF0F0F0, 0, true);
-                Draw.text(g, Draw.hud(dist + "m"), x, y + 10, 0.75f, 0xFFE0E0E0, 0, true);
+                Draw.text(g, Draw.hud(Overlay.tr(label).toUpperCase(Locale.ROOT)), x, y - 18, 0.9f, 0xFFF4F4F4, 0, true);
+                Draw.text(g, Draw.hud(dist + "m"), x, y + 10, 0.85f, 0xFFF0F0F0, 0, true);
             } else {
                 // small arrow pointing outwards at the screen edge
                 float ang = (float) Math.atan2(y - h / 2f, x - w / 2f);
                 Draw.chevron(g, x + (float) Math.cos(ang) * 12, y + (float) Math.sin(ang) * 12, 3, ang, 1.2f, WHITE);
-                Draw.text(g, Draw.hud(dist + "m"), x, y + 10, 0.7f, 0xFFE0E0E0, 0, true);
+                Draw.text(g, Draw.hud(dist + "m"), x, y + 10, 0.8f, 0xFFF0F0F0, 0, true);
             }
         }
     }
@@ -221,17 +221,13 @@ public final class Hud {
             // under the crosshair: [site] PLANTING, the progress bar, then the cancel hint
             String label = Overlay.tr(ClientState.action == 1 ? "gwopvp.hud.planting" : "gwopvp.hud.defusing").toUpperCase(Locale.ROOT);
             float prog = ClientState.progress + (System.currentTimeMillis() - ClientState.receivedAt) / 50f / 200f;
-            float bw = 96, y = cy + 20;
-            Component lab = Draw.hud(label);
-            char site = ClientState.site != 0 ? ClientState.site : nearestSite(mc);
-            float iconW = site != 0 ? 12 : 0;
-            float lx = cx - (Draw.width(lab) + iconW) / 2f;
-            if (site != 0) Tex.site(g, lx + 4.5f, y + 3.5f, 5, String.valueOf(site), 1f);
-            Draw.text(g, lab, lx + iconW, y, 1f, WHITE, -1, true);
+            // as in the reference: the label, a long cyan bar on a dark track, and the cancel hint
+            float bw = 110, y = cy + 20;
+            Draw.text(g, Draw.hud(label), cx, y, 1.1f, WHITE, 0, true);
             float by = Math.round(y + 12);
-            Draw.fillF(g, cx - bw / 2, by, cx + bw / 2, by + 3, 0x70000000);
-            Draw.fillF(g, cx - bw / 2, by, cx - bw / 2 + bw * Mth.clamp(prog, 0f, 1f), by + 3, CYAN);
-            Draw.text(g, Draw.hud(Overlay.tr("gwopvp.hud.jump_cancel")), cx, by + 6, 0.75f, GREY, 0, true);
+            Draw.fillF(g, cx - bw / 2, by, cx + bw / 2, by + 3, 0x90101418);
+            Draw.fillF(g, cx - bw / 2, by, cx - bw / 2 + bw * Mth.clamp(prog, 0f, 1f), by + 3, 0xFF35D6F2);
+            Draw.text(g, Draw.hud(Overlay.tr("gwopvp.hud.jump_cancel")), cx, by + 6, 0.8f, 0xFFC8D0D6, 0, true);
         } else if (ClientState.phase == ClientState.PHASE_PLAYING && ClientState.mode == Mode.SEARCH_AND_DESTROY && mc.player != null) {
             String hint = null;
             if (ClientState.iCarryBomb() && nearObjective(mc)) hint = Component.translatable("gwopvp.hud.plant_hint", KeyBinds.interactName()).getString();
@@ -251,17 +247,6 @@ public final class Hud {
             int sec = (int) Math.ceil(ClientState.respawn / 20f);
             Draw.text(g, Draw.hud(Component.translatable("gwopvp.hud.respawn", sec).getString().toUpperCase(Locale.ROOT)), cx, cy + 30, 1f, WHITE, 0, true);
         }
-    }
-
-    /** Letter of the objective the player stands in (0 if none). */
-    private static char nearestSite(Minecraft mc) {
-        for (var en : ClientState.objectives.entrySet()) {
-            var m = en.getValue();
-            if (!m.dim().equals(mc.player.level().dimension())) continue;
-            double dx = Math.abs(mc.player.getX() - (m.pos().getX() + 0.5)), dz = Math.abs(mc.player.getZ() - (m.pos().getZ() + 0.5));
-            if (dx <= 3.0 && dz <= 3.0) return en.getKey();
-        }
-        return 0;
     }
 
     private static boolean nearObjective(Minecraft mc) {

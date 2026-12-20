@@ -7,7 +7,7 @@ import math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/tex'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'src/main/resources/assets/gwopvp/textures/gui'
 os.makedirs(OUT, exist_ok=True)
 
 SS = 2          # supersampling of the master
@@ -23,19 +23,22 @@ class Canvas:
     """Square canvas with coordinates in 'units' around the centre (unit = u pixels)."""
 
     def __init__(self, size, unit):
-        self.n = size * SS
+        w, h = size if isinstance(size, tuple) else (size, size)
+        self.w, self.h = w * SS, h * SS
+        self.n = self.h
         self.u = unit * SS
-        self.c = self.n / 2
-        self.img = Image.new('RGBA', (self.n, self.n), (0, 0, 0, 0))
+        self.c = self.h / 2
+        self.cx = self.w / 2
+        self.img = Image.new('RGBA', (self.w, self.h), (0, 0, 0, 0))
 
     def p(self, x, y):
-        return (self.c + x * self.u, self.c + y * self.u)
+        return (self.cx + x * self.u, self.c + y * self.u)
 
     def layer(self):
-        return Image.new('RGBA', (self.n, self.n), (0, 0, 0, 0))
+        return Image.new('RGBA', (self.w, self.h), (0, 0, 0, 0))
 
     def mask(self):
-        return Image.new('L', (self.n, self.n), 0)
+        return Image.new('L', (self.w, self.h), 0)
 
     def comp(self, layer):
         self.img = Image.alpha_composite(self.img, layer)
@@ -64,13 +67,13 @@ class Canvas:
         """Fill mask m with a solid colour (or a (top, bottom) vertical gradient) onto the canvas."""
         if isinstance(color, tuple) and len(color) == 2 and isinstance(color[0], tuple):
             top, bot = color
-            grad = Image.new('RGBA', (1, self.n))
-            for y in range(self.n):
-                t = y / (self.n - 1)
+            grad = Image.new('RGBA', (1, self.h))
+            for y in range(self.h):
+                t = y / (self.h - 1)
                 grad.putpixel((0, y), tuple(int(top[k] + (bot[k] - top[k]) * t) for k in range(4)))
-            src = grad.resize((self.n, self.n))
+            src = grad.resize((self.w, self.h))
         else:
-            src = Image.new('RGBA', (self.n, self.n), color)
+            src = Image.new('RGBA', (self.w, self.h), color)
         a = ImageChops.multiply(src.getchannel('A'), m)
         src.putalpha(a)
         if target is not None:
@@ -117,12 +120,13 @@ def bleed(img):
 
 
 def save(canvas, name, sizes):
+    """sizes are texture heights; width follows the canvas aspect."""
     master = canvas.img
+    aspect = master.width / master.height
     for s in sizes:
-        im = master.resize((s, s), Image.LANCZOS)
+        im = master.resize((max(1, round(s * aspect)), s), Image.LANCZOS)
         im = bleed(im)
         im.save(os.path.join(OUT, '%s_%d.png' % (name, s)), optimize=False)
-    master.resize((sizes[-1], sizes[-1]), Image.LANCZOS).save(os.path.join(OUT, 'preview_%s.png' % name))
 
 
 # =====================================================================
@@ -276,12 +280,11 @@ IM = 256
 
 
 def icon_person():
+    """Pawn-like figure as in the reference: small round head over a rounded body."""
     cv = Canvas(IM, IM / 2)
     m = cv.mask()
-    cv.mellipse(m, 0, -0.55, 0.40, 0.40)
-    cv.mrrect(m, -0.62, 0.02, 0.62, 1.2, 0.36)
-    top = cv.mask(); cv.mrrect(top, -1, -1, 1, 1.0, 0)
-    m = ImageChops.multiply(m, top)
+    cv.mellipse(m, 0, -0.64, 0.30, 0.30)
+    cv.mrrect(m, -0.42, -0.24, 0.42, 0.98, 0.26)
     cv.paint(m, rgba('FFFFFF'))
     return cv
 
@@ -320,29 +323,125 @@ def icon_bomb():
     return cv
 
 
-def icon_site():
+def icon_site(planted=False):
+    """Flat crimson diamond (the letter is drawn with the font); planted: white slash along the upper-left edge."""
     cv = Canvas(IM, IM / 2)
-    outer = cv.mask(); cv.mpoly(outer, diamond(0.94))
-    cv.shadow(outer, 0, 0.04, 4, 120)
-    cv.paint(outer, (rgba('FFFFFF'), rgba('DCE3E8')))
-    inner = cv.mask(); cv.mpoly(inner, diamond(0.78))
-    cv.paint(inner, (rgba('F04452'), rgba('B81E2C')))
+    outer = cv.mask(); cv.mpoly(outer, diamond(0.86))
+    cv.shadow(outer, 0, 0.03, 3, 90)
+    cv.paint(outer, (rgba('9E1A2E'), rgba('8A1427')))
+    inner = cv.mask(); cv.mpoly(inner, diamond(0.80))
+    cv.paint(inner, (rgba('DB2A44'), rgba('B81F36')))
+    if planted:
+        sl = cv.mask()
+        cv.mline(sl, [(-0.98, -0.10), (0.06, -1.0)], 0.075)
+        cv.paint(sl, rgba('FFFFFF'))
     return cv
 
 
 def icon_defend():
+    """Flat teal disc."""
     cv = Canvas(IM, IM / 2)
-    outer = cv.mask(); cv.mellipse(outer, 0, 0, 0.9, 0.9)
-    cv.shadow(outer, 0, 0.04, 4, 120)
-    cv.paint(outer, (rgba('FFFFFF'), rgba('DCE3E8')))
-    inner = cv.mask(); cv.mellipse(inner, 0, 0, 0.76, 0.76)
-    cv.paint(inner, (rgba('2AA6C2'), rgba('15708A')))
+    outer = cv.mask(); cv.mellipse(outer, 0, 0, 0.86, 0.86)
+    cv.shadow(outer, 0, 0.03, 3, 90)
+    cv.paint(outer, (rgba('1D7F86'), rgba('166A70')))
+    inner = cv.mask(); cv.mellipse(inner, 0, 0, 0.81, 0.81)
+    cv.paint(inner, (rgba('36B3BA'), rgba('24939A')))
     return cv
+
+
+# =====================================================================
+# mode intro bar (3-slice: left cap, middle, right cap) and the strip under it
+# =====================================================================
+BAR_TOP = (rgba('24282C', 232), rgba('131518', 232))
+# cap geometry in units of half the bar height (bar height = 2 units, cap = 4 units wide)
+CAP_MARGIN, STRIPE_W, GAP, SLANT = 0.06, 0.46, 0.18, 1.5
+BAR_X = -2 + CAP_MARGIN + STRIPE_W + GAP        # top-left corner of the dark bar inside the cap
+
+
+def intro_cap():
+    cv = Canvas((4 * 64, 2 * 64), 64)
+    bar = cv.mask()
+    cv.mpoly(bar, [(BAR_X, -1), (2.2, -1), (2.2, 1), (BAR_X + SLANT, 1)])
+    cv.paint(bar, BAR_TOP)
+    hl = cv.mask(); cv.mpoly(hl, [(BAR_X + 0.02, -1), (2.2, -1), (2.2, -0.94), (BAR_X + 0.02 + SLANT * 0.03, -0.94)])
+    cv.paint(hl, rgba('FFFFFF', 26))
+    # cyan stripe parallel to the slanted end, brighter in the middle
+    x0 = -2 + CAP_MARGIN
+    st = cv.mask(); cv.mpoly(st, [(x0, -1), (x0 + STRIPE_W, -1), (x0 + STRIPE_W + SLANT, 1), (x0 + SLANT, 1)])
+    cv.glow(st, rgba('39D5F2', 150), 3, 1.0)
+    cv.paint(st, rgba('2EC7E8'))
+    core = cv.mask(); cv.mpoly(core, [(x0 + 0.12, -0.92), (x0 + STRIPE_W - 0.12, -0.92), (x0 + STRIPE_W - 0.12 + SLANT * 0.96, 0.92), (x0 + 0.12 + SLANT * 0.96, 0.92)])
+    core = core.filter(ImageFilter.GaussianBlur(4 * SS))
+    cv.paint(core, rgba('A6F6FF', 200))
+    # the canvas extends a little to the right so the edge matches the middle slice exactly; crop it
+    cv.img = cv.img.crop((0, 0, cv.w, cv.h))
+    return cv
+
+
+def intro_mid():
+    cv = Canvas((16, 128), 64)
+    m = cv.mask(); cv.mrrect(m, -1, -1, 1, 1, 0)
+    ImageDraw.Draw(m).rectangle([0, 0, cv.w, cv.h], fill=255)
+    cv.paint(m, BAR_TOP)
+    hl = cv.mask(); ImageDraw.Draw(hl).rectangle([0, 0, cv.w, round(0.03 * cv.h)], fill=255)
+    cv.paint(hl, rgba('FFFFFF', 26))
+    return cv
+
+
+def intro_sub():
+    """Translucent strip under the title bar; fades out at both ends."""
+    cv = Canvas((512, 64), 32)
+    m = cv.mask(); ImageDraw.Draw(m).rectangle([0, 0, cv.w, cv.h], fill=255)
+    arr = np.asarray(m).astype(np.float32)
+    xs = np.linspace(0, 1, cv.w)
+    fade = np.clip(np.minimum(xs, 1 - xs) / 0.06, 0, 1)
+    m = Image.fromarray((arr * fade[None, :]).astype(np.uint8))
+    cv.paint(m, rgba('1E2124', 178))
+    return cv
+
+
+def top_band():
+    """Soft dark band behind the top-centre icons."""
+    cv = Canvas((512, 64), 32)
+    xs = np.linspace(0, 1, cv.w)
+    ys = np.linspace(-1, 1, cv.h)
+    hx = np.clip(np.minimum(xs, 1 - xs) / 0.18, 0, 1)
+    hx = hx * hx * (3 - 2 * hx)
+    vy = np.exp(-(ys / 0.62) ** 4)
+    a = (vy[:, None] * hx[None, :] * 255).astype(np.uint8)
+    cv.paint(Image.fromarray(a), rgba('0A0D10', 120))
+    return cv
+
+
+def segment():
+    """Slanted score segment (white, tinted in game)."""
+    cv = Canvas((128, 32), 16)
+    m = cv.mask()
+    cv.mpoly(m, [(-3.0, -1), (4.0, -1), (3.0, 1), (-4.0, 1)])
+    cv.paint(m, rgba('FFFFFF'))
+    return cv
+
+
+def dots():
+    """4x4 tile: one dark dot, tiled over the result screen."""
+    im = Image.new('RGBA', (4, 4), (0, 0, 0, 0))
+    im.putpixel((1, 1), (6, 10, 14, 70))
+    return im
 
 
 if __name__ == '__main__':
     E = [64, 128, 256, 512]
     I = [16, 32, 64, 128]
+    cap = intro_cap()
+    save(cap, 'intro_cap', [32, 64, 128])
+    cap.img = cap.img.transpose(Image.FLIP_LEFT_RIGHT)
+    save(cap, 'intro_cap_r', [32, 64, 128])
+    save(intro_mid(), 'intro_mid', [32, 64, 128])
+    save(intro_sub(), 'intro_sub', [16, 32, 64])
+    save(top_band(), 'top_band', [32, 64])
+    save(segment(), 'segment', [8, 16, 32])
+    save(icon_site(True), 'icon_site_planted', I)
+    dots().save(os.path.join(OUT, 'dots.png'))
     save(emblem_snd(), 'emblem_snd', E)
     save(emblem_tdm(), 'emblem_tdm', E)
     save(emblem_ffa(), 'emblem_ffa', E)

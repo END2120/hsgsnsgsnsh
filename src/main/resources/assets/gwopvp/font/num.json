@@ -2,12 +2,23 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "gwopvp:big_shoulders.ttf",
-      "size": 11.0,
+      "file": "gwopvp:roboto_condensed_bold.ttf",
+      "size": 12.0,
+      "oversample": 12.0,
+      "shift": [
+        0.0,
+        -0.5
+      ],
+      "skip": []
+    },
+    {
+      "type": "ttf",
+      "file": "gwopvp:noto_jp_bold.ttf",
+      "size": 10.0,
       "oversample": 8.0,
       "shift": [
         0.0,
-        0.0
+        -0.9
       ],
       "skip": []
     },

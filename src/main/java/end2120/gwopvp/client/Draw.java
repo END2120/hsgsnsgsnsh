@@ -13,16 +13,24 @@ import net.minecraft.util.Mth;
 public final class Draw {
     private Draw() {}
 
-    /** Wide heavy title font (Archivo Black). */
+    /** Geometric bold (Montserrat Bold + Japanese subset): mode names, screen titles. */
     public static final ResourceLocation TITLE = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "title");
-    /** Squared tech font for labels and timers (Tektur). */
+    /** Heavy geometric (Montserrat Black): ROUND WIN / VICTORY banners. */
+    public static final ResourceLocation BANNER = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "banner");
+    /** Condensed semibold (Roboto Condensed): HUD labels and timers. */
     public static final ResourceLocation HUD = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "hud");
-    /** Condensed numerals (Big Shoulders). */
+    /** Condensed medium (Roboto Condensed): sentences such as the mode description. */
+    public static final ResourceLocation BODY = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "body");
+    /** Condensed bold numerals (Roboto Condensed Bold). */
     public static final ResourceLocation NUM = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "num");
 
     public static Component title(String s) { return Component.literal(s).withStyle(st -> st.withFont(TITLE)); }
 
+    public static Component banner(String s) { return Component.literal(s).withStyle(st -> st.withFont(BANNER)); }
+
     public static Component hud(String s) { return Component.literal(s).withStyle(st -> st.withFont(HUD)); }
+
+    public static Component body(String s) { return Component.literal(s).withStyle(st -> st.withFont(BODY)); }
 
     public static Component num(String s) { return Component.literal(s).withStyle(st -> st.withFont(NUM)); }
 
@@ -117,14 +125,14 @@ public final class Draw {
         return h * 0.62f;
     }
 
-    /** Horizontal segmented progress (rounds won etc.), evenly spaced. */
+    /** Slanted score segments (rounds won etc.), evenly spaced, 3 px tall. */
     public static void segments(GuiGraphics g, float x, float y, float width, int count, int filled, boolean fromRight, int on, int off) {
         if (count <= 0) return;
         float gap = count <= 12 ? 2f : 1f, seg = (width - gap * (count - 1)) / count;
         for (int i = 0; i < count; i++) {
             int idx = fromRight ? count - 1 - i : i;
             float sx = x + i * (seg + gap);
-            fillF(g, sx, y, sx + seg, y + 2, idx < filled ? on : off);
+            Tex.segment(g, sx, y, seg, 3, idx < filled ? on : off);
         }
     }
 
