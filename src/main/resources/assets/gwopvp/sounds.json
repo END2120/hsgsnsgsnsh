@@ -52,5 +52,14 @@
       }
     ],
     "subtitle": "subtitles.gwopvp.result"
+  },
+  "result_loss": {
+    "sounds": [
+      {
+        "name": "gwopvp:result_loss",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.gwopvp.result_loss"
   }
 }

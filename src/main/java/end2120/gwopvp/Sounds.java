@@ -22,8 +22,10 @@ public final class Sounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENEMY_DOWN_SELF = reg("enemy_down_self");
     /** No-respawn modes: a teammate went down. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ALLY_DOWN = reg("ally_down");
-    /** ROUND WIN / VICTORY / ... banners. */
+    /** ROUND WIN / VICTORY banners. */
     public static final DeferredHolder<SoundEvent, SoundEvent> RESULT = reg("result");
+    /** ROUND LOSS / DEFEAT / DRAW / SWITCHING SIDES banners (and FFA places other than 1st). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESULT_LOSS = reg("result_loss");
 
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, name);

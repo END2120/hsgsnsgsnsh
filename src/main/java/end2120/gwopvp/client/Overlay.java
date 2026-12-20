@@ -38,7 +38,9 @@ public final class Overlay {
         banner = t;
         bannerStart = System.currentTimeMillis();
         intro = null;
-        ui(Sounds.RESULT.get(), 1.0f); // every result banner (ROUND WIN, VICTORY, SWITCHING SIDES, ...)
+        String kind = t.getString("kind");
+        boolean win = kind.equals("round_win") || kind.equals("victory") || (kind.equals("place") && t.getInt("place") == 1);
+        ui(win ? Sounds.RESULT.get() : Sounds.RESULT_LOSS.get(), 1.0f); // wins / everything else (loss, draw, switching sides)
     }
 
     static void ui(SoundEvent sound, float volume) {
@@ -120,10 +122,10 @@ public final class Overlay {
             }
             float a = fadeAlpha(age, 2200, 120, 500);
             float rise = Math.min(age, 250) / 250f * 3f;
-            float y = cy - 6 + i * 10 - rise;
+            float y = cy - 4 + i * 10 - rise;
             Component amount = Draw.hud(p.amount() > 0 ? "+" + p.amount() : "");
             Component label = Draw.hud(Component.translatable("gwopvp.popup." + p.label()).getString().toUpperCase(Locale.ROOT));
-            float x = cx + 16;
+            float x = cx + 14;
             if (p.amount() > 0) {
                 Draw.text(g, amount, x, y, 0.95f, Draw.alpha(YELLOW, a), -1, true);
                 x += Draw.width(amount) * 0.95f + 4;
@@ -143,9 +145,10 @@ public final class Overlay {
         Component l = Draw.num(String.valueOf(ClientState.alive[my]));
         Component v = Draw.num(" V ");
         Component r = Draw.num(String.valueOf(ClientState.alive[1 - my]));
-        float s = 1.9f;
+        float s = 1.7f;
         float w = (Draw.width(l) + Draw.width(v) + Draw.width(r)) * s;
-        float x = g.guiWidth() / 2f - w / 2f, y = g.guiHeight() * 0.27f;
+        // below the top-centre panel and the bomb carrier line, well above the crosshair
+        float x = g.guiWidth() / 2f - w / 2f, y = Math.max(48f, g.guiHeight() * 0.25f);
         Draw.text(g, l, x, y, s, Draw.alpha(CYAN, a), -1, true);
         x += Draw.width(l) * s;
         Draw.text(g, v, x, y, s, Draw.alpha(WHITE, a), -1, true);
@@ -164,26 +167,26 @@ public final class Overlay {
         float a = fadeAlpha(age, INTRO_MS, 180, 450);
         float slide = age < 180 ? (1f - a) * 18f : 0f;
         int w = g.guiWidth(), h = g.guiHeight();
-        float cx = w / 2f;
+        float cx = w / 2f + slide;
         Component title = Draw.title(intro[0]);
-        float ts = Mth.clamp(w * 0.32f / Math.max(1, Draw.width(title)), 1.2f, 2.6f);
+        float ts = Mth.clamp(w * 0.3f / Math.max(1, Draw.width(title)), 1.2f, 2.4f);
         float tw = Draw.width(title) * ts;
-        float barH = 9 * ts + 8, barY = h * 0.30f;
-        float barW = tw + 44;
-        // emblem above the bar
-        Draw.emblem(g, cx, barY - 16 - barH * 0.2f, Math.max(12f, barH * 0.75f), a, Boolean.parseBoolean(intro[2]));
-        // dark bar with cyan slanted ends
-        g.fill(Math.round(cx - barW / 2 + slide), Math.round(barY), Math.round(cx + barW / 2 + slide), Math.round(barY + barH),
-                Draw.alpha(0xE0101820, a));
-        Draw.slant(g, cx - barW / 2 - 10 + slide, barY, 14, barH, false, Draw.alpha(CYAN, a));
-        Draw.slant(g, cx + barW / 2 - 4 + slide, barY, 14, barH, true, Draw.alpha(CYAN, a));
-        Draw.text(g, title, cx + slide, barY + 4, ts, Draw.alpha(WHITE, a), 0, false);
-        // objective line on a lighter strip
+        int barH = Math.round(9 * ts + 7), barY = Math.round(h * 0.30f);
+        float barW = tw + 36;
+        int x0 = Math.round(cx - barW / 2), x1 = Math.round(cx + barW / 2);
+        // dark bar, cyan caps leaning away from it ("\ ... /") with a small gap, emblem resting on top
+        g.fill(x0, barY, x1, barY + barH, Draw.alpha(0xD80E161D, a));
+        float lean = barH * 0.4f, capW = 3.5f;
+        Draw.stripe(g, x0 - 3 - capW - lean, barY, barH, lean, capW, Draw.alpha(CYAN, a));
+        Draw.stripe(g, x1 + 3 + lean, barY, barH, -lean, capW, Draw.alpha(CYAN, a));
+        float er = Mth.clamp(barH * 0.95f, 14f, 26f);
+        Draw.emblem(g, cx, barY - er + 3, er, a, Boolean.parseBoolean(intro[2]));
+        Draw.text(g, title, cx, barY + (barH - 9 * ts) / 2f + 0.5f, ts, Draw.alpha(WHITE, a), 0, false);
+        // objective line on a lighter strip right under the bar
         Component desc = Draw.hud(intro[1]);
-        float dw = Draw.width(desc) + 24;
-        g.fill(Math.round(cx - dw / 2), Math.round(barY + barH), Math.round(cx + dw / 2), Math.round(barY + barH + 14),
-                Draw.alpha(0xA0202A34, a));
-        Draw.text(g, desc, cx, barY + barH + 3, 1f, Draw.alpha(0xFFE8EEF2, a), 0, false);
+        float dw = Draw.width(desc) + 20;
+        g.fill(Math.round(cx - dw / 2), barY + barH, Math.round(cx + dw / 2), barY + barH + 13, Draw.alpha(0x9C1A242E, a));
+        Draw.text(g, desc, cx, barY + barH + 2.5f, 1f, Draw.alpha(0xFFE8EEF2, a), 0, false);
     }
 
     /** ROUND WIN / ROUND LOSS / SWITCHING SIDES / VICTORY / DEFEAT / DRAW / 2ND PLACE. */
@@ -225,63 +228,63 @@ public final class Overlay {
         }
         title = title.toUpperCase(Locale.ROOT);
 
-        // decorative thin lines (above the title and the rails under the emblem)
-        int deco = Draw.alpha(0x40BFEFFF, a);
-        float emY = h * 0.64f, er = Math.min(h * 0.16f, w * 0.1f);
-        Draw.line(g, cx - er * 1.25f, h * 0.06f, cx - 4, h * 0.42f, 1f, deco);
-        Draw.line(g, cx + er * 1.25f, h * 0.06f, cx + 4, h * 0.42f, 1f, deco);
-        Draw.line(g, cx - 3, emY + er + 4, cx - er * 0.85f, h + 2, 1f, deco);
-        Draw.line(g, cx + 3, emY + er + 4, cx + er * 0.85f, h + 2, 1f, deco);
-        Draw.line(g, cx - 3, emY + er + 16, cx - er * 0.55f, h + 2, 1f, deco);
-        Draw.line(g, cx + 3, emY + er + 16, cx + er * 0.55f, h + 2, 1f, deco);
-
-        // title
+        boolean showRound = !ffa && banner.getInt("round") > 0 && kind.startsWith("round");
         Component tc = Draw.title(title);
         float ts = Mth.clamp(w * 0.42f / Math.max(1, Draw.width(tc)), 1.5f, 7f);
-        float titleY = h * 0.335f - 9 * ts / 2f + (age < 300 ? (1f - a) * 14f : 0f);
-        Draw.text(g, tc, cx + 1.5f, titleY + 1.5f, ts, Draw.alpha(0x60000000, a), 0, false);
-        Draw.text(g, tc, cx, titleY, ts, Draw.alpha(color, a), 0, false);
+        float titleY = h * 0.30f - 9 * ts / 2f;
+        float emY = h * 0.62f, er = Math.min(h * 0.15f, w * 0.1f);
 
-        // reason ("BOMB DEFUSED")
+        // thin guide lines converging behind the title, and a double rail under the emblem (below the round label)
+        int deco = Draw.alpha(0x38BFEFFF, a);
+        Draw.line(g, cx - er * 1.3f, 0, cx - 3, titleY + 9 * ts * 0.55f, 1f, deco);
+        Draw.line(g, cx + er * 1.3f, 0, cx + 3, titleY + 9 * ts * 0.55f, 1f, deco);
+        float railY = emY + er + (showRound ? 16 : 4);
+        for (float off : new float[]{4f, 9f}) {
+            Draw.line(g, cx - off * 0.5f, railY, cx - off - er * 0.5f, h, 1f, deco);
+            Draw.line(g, cx + off * 0.5f, railY, cx + off + er * 0.5f, h, 1f, deco);
+        }
+
+        // title + reason ("BOMB DEFUSED")
+        float drop = age < 300 ? (1f - a) * 14f : 0f;
+        Draw.text(g, tc, cx + 1.5f, titleY + drop + 1.5f, ts, Draw.alpha(0x60000000, a), 0, false);
+        Draw.text(g, tc, cx, titleY + drop, ts, Draw.alpha(color, a), 0, false);
         ListTag argsTag = banner.getList("args", Tag.TAG_STRING);
         Object[] args = new Object[argsTag.size()];
         for (int i = 0; i < args.length; i++) args[i] = argsTag.getString(i).toUpperCase(Locale.ROOT);
         String reason = Component.translatable(banner.getString("reason"), args).getString().toUpperCase(Locale.ROOT);
-        Draw.text(g, Draw.hud(reason), cx, titleY + 9 * ts + 5, 1.15f, Draw.alpha(0xFFE4EAEE, a), 0, false);
+        Draw.text(g, Draw.hud(reason), cx, titleY + 9 * ts + 4, 1.1f, Draw.alpha(0xFFE4EAEE, a), 0, true);
 
-        // emblem and scores
+        // emblem; each score is a big number sitting on a thin line, the team name under the line, progress under the name
         Draw.emblem(g, cx, emY, er, a, bombMode);
         int left = banner.getInt("left"), right = banner.getInt("right"), target = banner.getInt("target");
-        float ns = er * 0.78f / 9f;
-        float gap = er + w * 0.04f;
-        Draw.text(g, Draw.num(String.valueOf(left)), cx - gap, emY - 9 * ns * 0.95f, ns, Draw.alpha(CYAN, a), 1, false);
-        Draw.text(g, Draw.num(String.valueOf(right)), cx + gap, emY - 9 * ns * 0.95f, ns, Draw.alpha(DIM_RED, a), -1, false);
-        // team names with a thin line above and progress under them
-        float lineY = emY + 9 * ns * 0.38f;
-        float span = w * 0.15f;
-        Draw.line(g, cx - gap - span, lineY, cx - gap + 2, lineY, 1f, Draw.alpha(0x804FE3F0, a));
-        Draw.line(g, cx + gap - 2, lineY, cx + gap + span, lineY, 1f, Draw.alpha(0x60B8323C, a));
+        float ns = er * 0.8f / 9f;
+        float gap = er * 0.72f + w * 0.05f, span = w * 0.16f;
+        float lineY = emY + 2, numY = lineY - 3 - 9f * ns;
+        Draw.text(g, Draw.num(String.valueOf(left)), cx - gap, numY, ns, Draw.alpha(CYAN, a), 1, false);
+        Draw.text(g, Draw.num(String.valueOf(right)), cx + gap, numY, ns, Draw.alpha(DIM_RED, a), -1, false);
+        Draw.line(g, cx - gap - span, lineY, cx - gap, lineY, 1f, Draw.alpha(0x804FE3F0, a));
+        Draw.line(g, cx + gap, lineY, cx + gap + span, lineY, 1f, Draw.alpha(0x80B8323C, a));
         Component ln = Draw.hud(banner.getString("leftName").toUpperCase(Locale.ROOT));
         Component rn = Draw.hud(banner.getString("rightName").toUpperCase(Locale.ROOT));
-        Draw.text(g, ln, cx - gap, lineY + 4, 1.1f, Draw.alpha(CYAN, a), 1, false);
-        Draw.text(g, rn, cx + gap, lineY + 4, 1.1f, Draw.alpha(DIM_RED, a), -1, false);
-        float segY = lineY + 18;
+        Draw.text(g, ln, cx - gap, lineY + 4, 1f, Draw.alpha(CYAN, a), 1, false);
+        Draw.text(g, rn, cx + gap, lineY + 4, 1f, Draw.alpha(DIM_RED, a), -1, false);
+        float segY = lineY + 15, segW = span * 0.62f;
         if (!ffa && target > 0) {
             boolean roundsMode = banner.getInt("mode") != Mode.DEATHMATCH.ordinal();
             if (roundsMode) {
-                Draw.segments(g, cx - gap - span * 0.8f, segY, span * 0.8f, target, left, true, Draw.alpha(CYAN, a), Draw.alpha(0x404FE3F0, a));
-                Draw.segments(g, cx + gap, segY, span * 0.8f, target, right, false, Draw.alpha(DIM_RED, a), Draw.alpha(0x40B8323C, a));
+                Draw.segments(g, cx - gap - segW, segY, segW, target, left, true, Draw.alpha(CYAN, a), Draw.alpha(0x504FE3F0, a));
+                Draw.segments(g, cx + gap, segY, segW, target, right, false, Draw.alpha(DIM_RED, a), Draw.alpha(0x50B8323C, a));
             } else {
-                bar(g, Math.round(cx - gap - span), Math.round(segY), Math.round(cx - gap), left / (float) target, Draw.alpha(CYAN, a), true);
-                bar(g, Math.round(cx + gap), Math.round(segY), Math.round(cx + gap + span), right / (float) target, Draw.alpha(DIM_RED, a), false);
+                Draw.bar(g, cx - gap - segW, segY, cx - gap, left / (float) target, Draw.alpha(CYAN, a), true);
+                Draw.bar(g, cx + gap, segY, cx + gap + segW, right / (float) target, Draw.alpha(DIM_RED, a), false);
             }
         }
         if (ffa) {
-            Draw.text(g, Draw.hud(tr("gwopvp.banner.your_kills")), cx - gap, segY + 4, 0.9f, Draw.alpha(GREY, a), 1, false);
-            Draw.text(g, Draw.hud(tr("gwopvp.banner.best_rival")), cx + gap, segY + 4, 0.9f, Draw.alpha(GREY, a), -1, false);
-        } else if (banner.getInt("round") > 0 && kind.startsWith("round")) {
+            Draw.text(g, Draw.hud(tr("gwopvp.banner.your_kills")), cx - gap, segY, 0.85f, Draw.alpha(GREY, a), 1, false);
+            Draw.text(g, Draw.hud(tr("gwopvp.banner.best_rival")), cx + gap, segY, 0.85f, Draw.alpha(GREY, a), -1, false);
+        } else if (showRound) {
             String rn2 = Component.translatable("gwopvp.banner.round_n", banner.getInt("round")).getString().toUpperCase(Locale.ROOT);
-            Draw.text(g, Draw.hud(rn2), cx, emY + er + 8, 0.9f, Draw.alpha(GREY, a), 0, false);
+            Draw.text(g, Draw.hud(rn2), cx, emY + er + 5, 0.85f, Draw.alpha(GREY, a), 0, false);
         }
     }
 
@@ -312,10 +315,6 @@ public final class Overlay {
     }
 
     static void bar(GuiGraphics g, int x0, int y, int x1, float frac, int color, boolean rightAlign) {
-        frac = Mth.clamp(frac, 0f, 1f);
-        g.fill(x0, y, x1, y + 2, (color & 0x30FFFFFF));
-        int len = (int) ((x1 - x0) * frac);
-        if (rightAlign) g.fill(x1 - len, y, x1, y + 2, color);
-        else g.fill(x0, y, x0 + len, y + 2, color);
+        Draw.bar(g, x0, y, x1, frac, color, rightAlign);
     }
 }

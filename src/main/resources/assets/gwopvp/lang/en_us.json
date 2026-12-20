@@ -200,5 +200,6 @@
   "gwopvp.loadout.stat_mag": "Magazine",
   "gwopvp.loadout.equip": "Equip",
   "gwopvp.loadout.back": "Back",
-  "gwopvp.loadout.hint": "Tap a card to equip it, tap a slot on the right to remove it."
+  "gwopvp.loadout.hint": "Tap a card to equip it, tap a slot on the right to remove it.",
+  "subtitles.gwopvp.result_loss": "Match result (loss)"
 }

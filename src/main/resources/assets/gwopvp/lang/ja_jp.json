@@ -200,5 +200,6 @@
   "gwopvp.loadout.stat_mag": "装弾数",
   "gwopvp.loadout.equip": "装備",
   "gwopvp.loadout.back": "戻る",
-  "gwopvp.loadout.hint": "カードをタップで装備、右のスロットをタップで外します。"
+  "gwopvp.loadout.hint": "カードをタップで装備、右のスロットをタップで外します。",
+  "subtitles.gwopvp.result_loss": "試合結果(敗北・引き分け)"
 }

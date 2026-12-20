@@ -147,7 +147,7 @@ public final class LoadoutScreen extends Screen {
         px0 = side ? (int) (width * 0.66f) : px1;
         gx0 = m;
         gx1 = side ? px0 - 10 : width - m;
-        gy0 = 74;
+        gy0 = 47;
         gy1 = height - 34 - (side ? 0 : 16);
         int gw = gx1 - gx0;
         cols = Math.max(2, (gw + gap) / (112 + gap));
@@ -200,21 +200,20 @@ public final class LoadoutScreen extends Screen {
     }
 
     private void header(GuiGraphics g, int mx, int my) {
+        // one line: screen title, then the tabs; a divider under both, the active tab underlined on it
         int x = gx0;
-        Draw.text(g, Draw.hud((lobby ? Component.translatable("gwopvp.loadout.lobby_tag") : Component.translatable("gwopvp.loadout.tag"))
-                .getString().toUpperCase(Locale.ROOT)), x, 8, 0.8f, CYAN, -1, false);
-        Draw.text(g, Draw.title(Component.translatable(perkTab ? "gwopvp.loadout.perks_title" : "gwopvp.loadout.weapons_title")
-                .getString().toUpperCase(Locale.ROOT)), x, 17, 1.5f, WHITE, -1, false);
-        // tabs
+        Component tt = Draw.title((lobby ? Component.translatable("gwopvp.loadout.lobby_tag") : Component.translatable("gwopvp.loadout.tag"))
+                .getString().toUpperCase(Locale.ROOT));
+        Draw.text(g, tt, x, 9, 1.25f, WHITE, -1, false);
         Component tw = Draw.hud(Component.translatable("gwopvp.loadout.tab_weapons", chosenWeapons.size(), maxWeapons).getString().toUpperCase(Locale.ROOT));
         Component tp = Draw.hud(Component.translatable("gwopvp.loadout.tab_perks", chosenPerks.size(), maxPerks).getString().toUpperCase(Locale.ROOT));
-        int ty = 38, tx = x;
-        tabW = new int[]{tx, ty - 2, tx + Draw.width(tw) + 12, ty + 12};
-        tx = tabW[2] + 6;
-        tabP = new int[]{tx, ty - 2, tx + Draw.width(tp) + 12, ty + 12};
+        int ty = 11, tx = x + Math.round(Draw.width(tt) * 1.25f) + 14;
+        tabW = new int[]{tx, ty - 3, tx + Draw.width(tw) + 10, ty + 11};
+        tx = tabW[2] + 4;
+        tabP = new int[]{tx, ty - 3, tx + Draw.width(tp) + 10, ty + 11};
+        g.fill(gx0, 25, gx1, 26, 0x30FFFFFF);
         tab(g, tabW, tw, !perkTab, mx, my, true);
         tab(g, tabP, tp, perkTab, mx, my, maxPerks > 0 && !perks.isEmpty());
-        g.fill(gx0, ty + 13, gx1, ty + 14, 0x30FFFFFF);
         // category chips
         chipRects.clear();
         chipCats.clear();
@@ -222,7 +221,7 @@ public final class LoadoutScreen extends Screen {
         Set<String> cats = new LinkedHashSet<>();
         cats.add("");
         for (Weapon w : weapons) cats.add(w.category());
-        int cx = gx0, cy = ty + 19;
+        int cx = gx0, cy = 31;
         for (String c : cats) {
             Component label = Draw.hud(c.isEmpty() ? Component.translatable("gwopvp.loadout.all").getString().toUpperCase(Locale.ROOT) : catLabel(c));
             int w = (int) (Draw.width(label) * 0.7f) + 10;
@@ -239,8 +238,8 @@ public final class LoadoutScreen extends Screen {
 
     private void tab(GuiGraphics g, int[] r, Component label, boolean active, int mx, int my, boolean enabled) {
         int color = !enabled ? 0xFF4A545C : active ? WHITE : (in(r, mx, my) ? 0xFFD6DEE4 : GREY);
-        Draw.text(g, label, r[0] + 6, r[1] + 3, 1f, color, -1, false);
-        if (active) g.fill(r[0], r[3] - 1, r[2], r[3] + 1, CYAN);
+        Draw.text(g, label, r[0] + 5, r[1] + 3, 1f, color, -1, false);
+        if (active) g.fill(r[0], 24, r[2], 26, CYAN);
     }
 
     private void grid(GuiGraphics g, int mx, int my) {

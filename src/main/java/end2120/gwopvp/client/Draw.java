@@ -41,6 +41,17 @@ public final class Draw {
         g.pose().popPose();
     }
 
+    /** Sub-pixel steps per GUI pixel used by {@link #fillF} (smooth small icons on high GUI scales). */
+    private static final int Q = 4;
+
+    /** Rectangle with quarter-pixel precision (GuiGraphics.fill only takes whole GUI pixels). */
+    public static void fillF(GuiGraphics g, float x0, float y0, float x1, float y1, int color) {
+        g.pose().pushPose();
+        g.pose().scale(1f / Q, 1f / Q, 1f);
+        g.fill(Math.round(x0 * Q), Math.round(y0 * Q), Math.round(x1 * Q), Math.round(y1 * Q), color);
+        g.pose().popPose();
+    }
+
     public static int alpha(int color, float a) {
         int base = (color >>> 24) == 0 ? 255 : color >>> 24;
         return (Mth.clamp((int) (base * a), 0, 255) << 24) | (color & 0xFFFFFF);
@@ -87,13 +98,18 @@ public final class Draw {
         line(g, tipX - ax * size - px * size, tipY - ay * size - py * size, tipX, tipY, thick, color);
     }
 
-    /** Small filled circle. */
+    /** Filled circle, drawn in quarter-pixel rows so it stays round on any GUI scale. */
     public static void disc(GuiGraphics g, float cx, float cy, float r, int color) {
-        int ri = Math.max(1, Math.round(r));
-        for (int dy = -ri; dy <= ri; dy++) {
-            int dx = (int) Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
-            g.fill(Math.round(cx) - dx, Math.round(cy) + dy, Math.round(cx) + dx, Math.round(cy) + dy + 1, color);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().scale(1f / Q, 1f / Q, 1f);
+        int rr = Math.max(1, Math.round(r * Q));
+        for (int dy = -rr; dy < rr; dy++) {
+            double yc = dy + 0.5;
+            int dx = (int) Math.round(Math.sqrt(Math.max(0, rr * rr - yc * yc)));
+            if (dx > 0) g.fill(-dx, dy, dx, dy + 1, color);
         }
+        g.pose().popPose();
     }
 
     public static void ring(GuiGraphics g, float cx, float cy, float r, float thick, int color) {
@@ -105,40 +121,62 @@ public final class Draw {
         }
     }
 
-    /** Head-and-shoulders player icon (h tall). */
+    /** Width of the {@link #bust} / {@link #skull} icons for a given height. */
+    public static float iconWidth(float h) {
+        return h * 0.62f;
+    }
+
+    /** Person icon, h tall and {@link #iconWidth} wide: round head over rounded shoulders. */
     public static void bust(GuiGraphics g, float x, float y, float h, int color) {
-        float hr = h * 0.2f;
-        disc(g, x + h * 0.28f, y + hr + 0.5f, hr, color);
-        g.fill(Math.round(x + h * 0.06f), Math.round(y + h * 0.5f), Math.round(x + h * 0.5f), Math.round(y + h), color);
+        float w = iconWidth(h);
+        disc(g, x + w / 2f, y + h * 0.22f, h * 0.21f, color);
+        float top = y + h * 0.5f, r = h * 0.14f;
+        fillF(g, x + r, top, x + w - r, top + r * 0.5f, color);
+        fillF(g, x + r * 0.35f, top + r * 0.5f, x + w - r * 0.35f, top + r, color);
+        fillF(g, x, top + r, x + w, y + h, color);
     }
 
-    /** Small skull for eliminated players. */
+    /** Skull for eliminated players, same size as {@link #bust}. */
     public static void skull(GuiGraphics g, float x, float y, float h, int color) {
-        float w = h * 0.56f;
-        disc(g, x + w / 2f, y + h * 0.36f, w / 2f, color);
-        g.fill(Math.round(x + w * 0.22f), Math.round(y + h * 0.6f), Math.round(x + w * 0.78f), Math.round(y + h * 0.9f), color);
+        float w = iconWidth(h);
+        disc(g, x + w / 2f, y + h * 0.4f, w / 2f, color);
+        fillF(g, x + w * 0.2f, y + h * 0.62f, x + w * 0.8f, y + h, color);
         int eye = 0xFF1A1E22;
-        g.fill(Math.round(x + w * 0.18f), Math.round(y + h * 0.3f), Math.round(x + w * 0.44f), Math.round(y + h * 0.48f), eye);
-        g.fill(Math.round(x + w * 0.56f), Math.round(y + h * 0.3f), Math.round(x + w * 0.82f), Math.round(y + h * 0.48f), eye);
+        fillF(g, x + w * 0.14f, y + h * 0.36f, x + w * 0.44f, y + h * 0.58f, eye);
+        fillF(g, x + w * 0.56f, y + h * 0.36f, x + w * 0.86f, y + h * 0.58f, eye);
+        fillF(g, x + w * 0.44f, y + h * 0.8f, x + w * 0.56f, y + h, eye);
     }
 
-    /** Bomb case icon (w x h). */
+    /** Closed bomb case icon (w x h) with a handle on top. */
     public static void bombCase(GuiGraphics g, float x, float y, float w, float h, int frame, int screen) {
-        g.fill(Math.round(x), Math.round(y + h * 0.18f), Math.round(x + w), Math.round(y + h), frame);
-        g.fill(Math.round(x + w * 0.12f), Math.round(y + h * 0.3f), Math.round(x + w * 0.6f), Math.round(y + h * 0.72f), screen);
-        g.fill(Math.round(x + w * 0.68f), Math.round(y + h * 0.3f), Math.round(x + w * 0.88f), Math.round(y + h * 0.5f), screen);
-        g.fill(Math.round(x + w * 0.3f), Math.round(y), Math.round(x + w * 0.7f), Math.round(y + h * 0.18f), frame);
+        fillF(g, x + w * 0.3f, y, x + w * 0.7f, y + h * 0.08f, frame);
+        fillF(g, x + w * 0.3f, y, x + w * 0.38f, y + h * 0.22f, frame);
+        fillF(g, x + w * 0.62f, y, x + w * 0.7f, y + h * 0.22f, frame);
+        fillF(g, x + w * 0.06f, y + h * 0.2f, x + w * 0.94f, y + h * 0.22f, frame);
+        fillF(g, x, y + h * 0.22f, x + w, y + h * 0.94f, frame);
+        fillF(g, x + w * 0.06f, y + h * 0.94f, x + w * 0.94f, y + h, frame);
+        fillF(g, x + w * 0.12f, y + h * 0.34f, x + w * 0.6f, y + h * 0.76f, screen);
+        fillF(g, x + w * 0.68f, y + h * 0.34f, x + w * 0.88f, y + h * 0.52f, screen);
     }
 
     /** Open bomb case (lid with a screen, keypad base) centred at (cx, cy), half-width s. */
     public static void openCase(GuiGraphics g, float cx, float cy, float s, int light, int dark) {
-        // lid
-        g.fill(Math.round(cx - s * 0.8f), Math.round(cy - s * 0.95f), Math.round(cx + s * 0.8f), Math.round(cy + s * 0.15f), light);
-        g.fill(Math.round(cx - s * 0.6f), Math.round(cy - s * 0.75f), Math.round(cx + s * 0.25f), Math.round(cy - s * 0.05f), dark);
-        disc(g, cx + s * 0.5f, cy - s * 0.45f, Math.max(1f, s * 0.13f), dark);
-        // base (wider, flattened)
-        g.fill(Math.round(cx - s), Math.round(cy + s * 0.3f), Math.round(cx + s), Math.round(cy + s * 0.85f), light);
-        g.fill(Math.round(cx - s * 0.75f), Math.round(cy + s * 0.42f), Math.round(cx + s * 0.75f), Math.round(cy + s * 0.62f), dark);
+        // lid with screen and knob
+        fillF(g, cx - s * 0.8f, cy - s * 0.95f, cx + s * 0.8f, cy + s * 0.12f, light);
+        fillF(g, cx - s * 0.62f, cy - s * 0.77f, cx + s * 0.22f, cy - s * 0.08f, dark);
+        disc(g, cx + s * 0.48f, cy - s * 0.43f, Math.max(0.75f, s * 0.14f), dark);
+        // hinge, then the wider base with the keypad slot
+        fillF(g, cx - s * 0.7f, cy + s * 0.12f, cx + s * 0.7f, cy + s * 0.26f, dark);
+        fillF(g, cx - s, cy + s * 0.26f, cx + s, cy + s * 0.88f, light);
+        fillF(g, cx - s * 0.74f, cy + s * 0.42f, cx + s * 0.74f, cy + s * 0.64f, dark);
+    }
+
+    /** Objective marker: white-rimmed red diamond with the site letter (r = half-diagonal). */
+    public static void site(GuiGraphics g, float cx, float cy, float r, String letter, float a) {
+        diamond(g, cx, cy, r, alpha(0xFFFFFFFF, a));
+        diamond(g, cx, cy, r * 0.84f, alpha(0xFFE0303E, a));
+        float s = r / 8f;
+        text(g, hud(letter), cx, cy - 3.6f * s, 0.85f * s, alpha(0xFFFFFFFF, a), 0, false);
     }
 
     /** Crosshair glyph used as the emblem icon of the kill modes. */
@@ -174,23 +212,32 @@ public final class Draw {
         }
     }
 
-    /** Horizontal segmented progress (rounds won etc.). */
+    /** Horizontal segmented progress (rounds won etc.), evenly spaced. */
     public static void segments(GuiGraphics g, float x, float y, float width, int count, int filled, boolean fromRight, int on, int off) {
         if (count <= 0) return;
-        float gap = 2f, seg = (width - gap * (count - 1)) / count;
+        float gap = count <= 12 ? 2f : 1f, seg = (width - gap * (count - 1)) / count;
         for (int i = 0; i < count; i++) {
             int idx = fromRight ? count - 1 - i : i;
             float sx = x + i * (seg + gap);
-            g.fill(Math.round(sx), Math.round(y), Math.round(sx + seg), Math.round(y + 2), idx < filled ? on : off);
+            fillF(g, sx, y, sx + seg, y + 2, idx < filled ? on : off);
         }
     }
 
-    /** Parallelogram cap (slanted end of the mode banner). */
-    public static void slant(GuiGraphics g, float x, float y, float w, float h, boolean leanRight, int color) {
-        int steps = Math.max(1, Math.round(h));
+    /** Thin progress bar (track + fill), filling from the left or from the right. */
+    public static void bar(GuiGraphics g, float x0, float y, float x1, float frac, int color, boolean fromRight) {
+        frac = Mth.clamp(frac, 0f, 1f);
+        fillF(g, x0, y, x1, y + 2, (color & 0x00FFFFFF) | ((Math.max(0x30, (color >>> 24) / 3)) << 24));
+        float len = (x1 - x0) * frac;
+        if (fromRight) fillF(g, x1 - len, y, x1, y + 2, color);
+        else fillF(g, x0, y, x0 + len, y + 2, color);
+    }
+
+    /** Parallelogram h tall and w wide: its top edge starts at x, its bottom edge at x + lean. */
+    public static void stripe(GuiGraphics g, float x, float y, float h, float lean, float w, int color) {
+        int steps = Math.max(1, Math.round(h * Q));
         for (int i = 0; i < steps; i++) {
-            float off = (leanRight ? (steps - i) : i) * (w * 0.5f / steps);
-            g.fill(Math.round(x + off), Math.round(y + i), Math.round(x + off + w * 0.5f), Math.round(y + i + 1), color);
+            float off = lean * (i + 0.5f) / steps;
+            fillF(g, x + off, y + (float) i / Q, x + off + w, y + (float) (i + 1) / Q, color);
         }
     }
 }
