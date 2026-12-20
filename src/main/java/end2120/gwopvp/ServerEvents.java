@@ -222,7 +222,16 @@ public final class ServerEvents {
     /** Infinite ammo in the lobby. */
     @SubscribeEvent
     public static void shot(GunShootEvent.Post e) {
-        if (Game.current == null && e.getPlayer() != null && Lobby.active(e.getPlayer().server)) Lobby.refill(e.getWeapon());
+        if (Game.current == null && e.getPlayer() != null && Lobby.active(e.getPlayer().server)) {
+            Lobby.refill(e.getWeapon());
+            // the event may carry a copy: also top up the gun actually in hand
+            var id = end2120.gwopvp.compat.GwoCompat.weaponId(e.getWeapon());
+            for (var hand : net.minecraft.world.InteractionHand.values()) {
+                ItemStack held = e.getPlayer().getItemInHand(hand);
+                if (held != e.getWeapon() && id != null && id.equals(end2120.gwopvp.compat.GwoCompat.weaponId(held))) Lobby.refill(held);
+            }
+            e.getPlayer().inventoryMenu.broadcastChanges();
+        }
     }
 
     @SubscribeEvent
