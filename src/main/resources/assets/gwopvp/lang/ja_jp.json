@@ -155,5 +155,9 @@
   "subtitles.gwopvp.victory": "勝利",
   "subtitles.gwopvp.defeat": "敗北",
   "subtitles.gwopvp.draw": "引き分け",
-  "subtitles.gwopvp.switch_sides": "攻守交代"
+  "subtitles.gwopvp.switch_sides": "攻守交代",
+  "gwopvp.config.title": "GWO PvP - HUDの位置",
+  "gwopvp.config.hint": "試合状況パネル(左上)の上下位置",
+  "gwopvp.config.reset": "リセット",
+  "gwopvp.config.preview": "試合状況パネル"
 }

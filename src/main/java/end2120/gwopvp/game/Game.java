@@ -1197,6 +1197,23 @@ public final class Game {
         PlayerStore.saveModules(sp, id.toString(), GwoCompat.captureModules(weapon));
     }
 
+    /**
+     * Who may see a GWO Infinite Ammo ping during a match: teammates of the pinger (in Free For All only the pinger).
+     * Pings from spectators are only shown to spectators; spectators see every ping.
+     */
+    public static boolean pingVisible(UUID owner, ServerPlayer receiver) {
+        Game g = current;
+        if (g == null || owner == null) return true;
+        if (owner.equals(receiver.getUUID())) return true;
+        GamePlayer o = g.players.get(owner);
+        GamePlayer r = g.players.get(receiver.getUUID());
+        boolean ownerPlays = o != null && o.participant;
+        boolean receiverPlays = r != null && r.participant;
+        if (!receiverPlays) return true;
+        if (!ownerPlays) return false;
+        return g.mode.teams && o.team == r.team;
+    }
+
     /** True while the player may not move or shoot. */
     public boolean frozen(ServerPlayer sp) {
         GamePlayer gp = players.get(sp.getUUID());

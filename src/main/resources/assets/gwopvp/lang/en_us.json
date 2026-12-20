@@ -155,5 +155,9 @@
   "subtitles.gwopvp.victory": "Victory",
   "subtitles.gwopvp.defeat": "Defeat",
   "subtitles.gwopvp.draw": "Draw",
-  "subtitles.gwopvp.switch_sides": "Switching sides"
+  "subtitles.gwopvp.switch_sides": "Switching sides",
+  "gwopvp.config.title": "GWO PvP - HUD position",
+  "gwopvp.config.hint": "Vertical position of the match status panel (top left)",
+  "gwopvp.config.reset": "Reset",
+  "gwopvp.config.preview": "Match status panel"
 }

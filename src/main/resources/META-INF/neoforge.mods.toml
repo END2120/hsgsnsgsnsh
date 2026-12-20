@@ -17,6 +17,9 @@ config = "gwopvp.mixins.json"
 [[mixins]]
 config = "gwopvp.modernhud.mixins.json"
 
+[[mixins]]
+config = "gwopvp.patch.mixins.json"
+
 [[dependencies.gwopvp]]
 modId = "neoforge"
 type = "required"

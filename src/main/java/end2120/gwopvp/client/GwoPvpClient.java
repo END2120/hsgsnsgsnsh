@@ -39,6 +39,14 @@ import net.neoforged.neoforge.common.util.TriState;
 public final class GwoPvpClient {
     public GwoPvpClient(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        // Settings > Mods > GWO PvP > Config (works with Sodium, unlike the video settings slider)
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                new net.neoforged.neoforge.client.gui.IConfigScreenFactory() {
+                    @Override
+                    public net.minecraft.client.gui.screens.Screen createScreen(ModContainer mod, net.minecraft.client.gui.screens.Screen parent) {
+                        return new end2120.gwopvp.client.screen.HudConfigScreen(parent);
+                    }
+                });
         Net.clientHandler = GwoPvpClient::handle;
         modBus.addListener(KeyBinds::register);
         modBus.addListener(GwoPvpClient::layers);
