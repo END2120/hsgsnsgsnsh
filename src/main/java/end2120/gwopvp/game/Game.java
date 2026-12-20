@@ -502,8 +502,12 @@ public final class Game {
     private void tickSearchAndDestroy() {
         int defender = 1 - attackerTeam;
         if (bomb == BombState.PLANTED) {
-            int every = clock <= 60 ? 5 : clock <= 200 ? 10 : 20;
-            if (clock % every == 0) playToAll(end2120.gwopvp.Sounds.BOMB_BEEP.get(), 1.0f); // heard everywhere
+            // heard everywhere: a burst of chirps every second, then "bip-beep" twice a second (4x in the last 2 s)
+            if (clock > 140) {
+                if (clock % 20 == 0) playToAll(end2120.gwopvp.Sounds.BOMB_BEEP.get(), 1.0f);
+            } else if (clock % (clock <= 40 ? 5 : 10) == 0) {
+                playToAll(end2120.gwopvp.Sounds.BOMB_BEEP_FINAL.get(), 1.0f);
+            }
             if (clock <= 0) {
                 detonate();
                 endRound(attackerTeam, "gwopvp.reason.detonated");
@@ -663,7 +667,7 @@ public final class Game {
                     sp.getYRot(), sp.getXRot());
         }
         Effects.setFrozen(sp, true);
-        sp.playNotifySound(end2120.gwopvp.Sounds.ACTION_START.get(), SoundSource.MASTER, 0.9f, 1f);
+        actionSound(sp);
         dirty = true;
     }
 
@@ -724,6 +728,7 @@ public final class Game {
             sp.connection.teleport(a.anchor.x, a.anchor.y, a.anchor.z, sp.getYRot(), sp.getXRot());
         }
         a.progress += 1f / PLANT_TICKS;
+        if (tick % 10 == 0) actionSound(sp); // keypad chirps while planting / defusing
         if (tick % 10 == 0) dirty = true;
         if (a.progress < 1f) return;
         gp.action = null;
@@ -732,6 +737,12 @@ public final class Game {
         } else {
             completeDefuse(sp, gp);
         }
+    }
+
+    /** Keypad chirps, audible around the player (so enemies nearby can hear a plant / defuse). */
+    private static void actionSound(ServerPlayer sp) {
+        sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(), end2120.gwopvp.Sounds.ACTION_START.get(),
+                SoundSource.PLAYERS, 1.2f, 1f);
     }
 
     private void completePlant(ServerPlayer sp, GamePlayer gp, GamePlayer.Action a) {

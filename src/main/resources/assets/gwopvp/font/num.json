@@ -1,0 +1,19 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "gwopvp:big_shoulders.ttf",
+      "size": 11.0,
+      "oversample": 8.0,
+      "shift": [
+        0.0,
+        0.0
+      ],
+      "skip": []
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

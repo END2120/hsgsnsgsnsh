@@ -67,7 +67,7 @@
   "gwopvp.hud.boost": "ポイントブースト %s秒",
   "gwopvp.hud.spectating": "観戦中",
   "gwopvp.hud.attack": "Attack: %s",
-  "gwopvp.hud.defend": "Defend: %s",
+  "gwopvp.hud.defend": "防衛: %s",
   "gwopvp.hud.spectate": "%s",
   "gwopvp.hud.bomb_timer": "Bomb: %s",
   "gwopvp.hud.you_have_bomb": "ボム所持中",
@@ -178,5 +178,17 @@
   "gwopvp.msg.lobby_off": "ロビーをオフにしました",
   "gwopvp.msg.lobby_given": "武器とパークを装備しました",
   "gwopvp.msg.arena_enter": "アリーナに入りました - PvP有効",
-  "gwopvp.msg.arena_leave": "アリーナを出ました - PvP無効"
+  "gwopvp.msg.arena_leave": "アリーナを出ました - PvP無効",
+  "gwopvp.wp.target": "ターゲット",
+  "gwopvp.wp.defend": "防衛",
+  "gwopvp.wp.defuse": "解除",
+  "gwopvp.hud.defuse": "解除: %s",
+  "gwopvp.intro.deathmatch": "敵チームを倒せ。先に%sキルしたチームの勝利。",
+  "gwopvp.intro.free_for_all": "全員を倒せ。最もキルの多いプレイヤーの勝利。",
+  "gwopvp.intro.gun_fight": "敵チームを倒せ。時間切れのときは残り体力の多いチームの勝利。",
+  "gwopvp.intro.attack": "敵のターゲットどちらかを爆破せよ。",
+  "gwopvp.intro.defend": "ターゲットAとBを守れ。",
+  "gwopvp.intro.snd": "攻守を交代しながらボムを設置・解除。リスポーンなし。",
+  "subtitles.gwopvp.bomb_beep_final": "ボム起爆直前",
+  "subtitles.gwopvp.round_intro": "ラウンド開始"
 }

@@ -31,6 +31,7 @@ public final class WorldRender {
 
     public static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        Projection.capture(e);
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         MarkerItem.Kind held = heldKind(mc.player.getMainHandItem());
@@ -96,9 +97,7 @@ public final class WorldRender {
                 int rgb = planted ? 0xFF4A4A : (!snd || ClientState.amAttacker() ? 0xFFC83C : 0x4FE3F0);
                 objective(ps, cam, buf, mc, m, en.getKey(), rgb, planted);
             }
-            if (snd && ClientState.bomb == ClientState.BOMB_PLANTED && ClientState.bombPos != null) {
-                label(ps, cam, buf, mc.font, ClientState.bombPos.add(0, 0.9, 0), "BOMB", 0xFF4A4A, 0.8f);
-            }
+
         }
         buf.endBatch();
     }
@@ -164,11 +163,13 @@ public final class WorldRender {
         buf.endBatch(RenderType.lines());
         ps.popPose();
 
-        // label: letter, plus distance under it
-        Vec3 at = new Vec3(cx, y + FRAME_H + 0.8, cz);
-        int dist = (int) Math.round(mc.player.position().distanceTo(new Vec3(cx, y, cz)));
-        label(ps, cam, buf, mc.font, at, String.valueOf(letter), rgb, 2.6f);
-        label(ps, cam, buf, mc.font, at.add(0, -0.01, 0), "", rgb, 1f, dist + "m");
+        // in a match the letter + distance are HUD waypoints; while setting up, label it in the world
+        if (!(ClientState.active && ClientState.mode == Mode.SEARCH_AND_DESTROY)) {
+            Vec3 at = new Vec3(cx, y + FRAME_H + 0.8, cz);
+            int dist = (int) Math.round(mc.player.position().distanceTo(new Vec3(cx, y, cz)));
+            label(ps, cam, buf, mc.font, at, String.valueOf(letter), rgb, 2.6f);
+            label(ps, cam, buf, mc.font, at.add(0, -0.01, 0), "", rgb, 1f, dist + "m");
+        }
     }
 
     private static void quad(VertexConsumer v, Matrix4f m, double x1, double y1, double z1, double x2, double y2, double z2,

@@ -67,6 +67,7 @@ public final class ClientState {
             return;
         }
         mode = Mode.byOrdinal(t.getInt("mode"));
+        int oldPhase = was ? phase : -1;
         phase = t.getInt("phase");
         phaseLeft = t.getInt("phaseLeft");
         clock = t.getInt("clock");
@@ -93,6 +94,7 @@ public final class ClientState {
         progress = t.getFloat("progress");
         boost = t.getInt("boost");
         respawn = t.getInt("respawn");
+        if (phase == PHASE_COUNTDOWN && oldPhase != PHASE_COUNTDOWN) showIntro();
         roster.clear();
         byId.clear();
         ListTag l = t.getList("roster", Tag.TAG_COMPOUND);
@@ -103,6 +105,16 @@ public final class ClientState {
                     r.getBoolean("bomb"));
             roster.add(e);
             byId.put(e.id(), e);
+        }
+    }
+
+    /** Round start banner with the objective for my side. */
+    private static void showIntro() {
+        switch (mode) {
+            case DEATHMATCH -> Overlay.intro(mode, "gwopvp.intro.deathmatch", killTarget);
+            case FREE_FOR_ALL -> Overlay.intro(mode, "gwopvp.intro.free_for_all");
+            case GUN_FIGHT -> Overlay.intro(mode, "gwopvp.intro.gun_fight");
+            case SEARCH_AND_DESTROY -> Overlay.intro(mode, myTeam < 0 ? "gwopvp.intro.snd" : myTeam == attacker ? "gwopvp.intro.attack" : "gwopvp.intro.defend");
         }
     }
 

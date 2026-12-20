@@ -17,6 +17,8 @@ public final class Sounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> COUNTDOWN_GO = reg("countdown_go");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCORE = reg("score");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_BEEP = reg("bomb_beep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_BEEP_FINAL = reg("bomb_beep_final");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROUND_INTRO = reg("round_intro");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_PLANTED = reg("bomb_planted");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOMB_DEFUSED = reg("bomb_defused");
     public static final DeferredHolder<SoundEvent, SoundEvent> ACTION_START = reg("action_start");

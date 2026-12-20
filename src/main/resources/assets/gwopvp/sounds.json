@@ -124,5 +124,23 @@
       }
     ],
     "subtitle": "subtitles.gwopvp.switch_sides"
+  },
+  "bomb_beep_final": {
+    "sounds": [
+      {
+        "name": "gwopvp:bomb_beep_final",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.gwopvp.bomb_beep_final"
+  },
+  "round_intro": {
+    "sounds": [
+      {
+        "name": "gwopvp:round_intro",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.gwopvp.round_intro"
   }
 }
