@@ -84,7 +84,8 @@ public final class Tex {
         float capW = 2 * barH, inset = 0.35f * barH;
         float xl = cx - topW / 2f - inset, xr = cx + topW / 2f + inset - capW;
         rect(g, "intro_cap", BAR_SIZES, 2f, xl, y, capW, barH, 0xFFFFFF, alpha);
-        rect(g, "intro_mid", BAR_SIZES, 0.125f, xl + capW - 0.5f, y, xr - xl - capW + 1f, barH, 0xFFFFFF, alpha);
+        // the pieces share exact edges (no overlap: the bar is slightly translucent and an overlap would show as a line)
+        rect(g, "intro_mid", BAR_SIZES, 0.125f, xl + capW, y, xr - xl - capW, barH, 0xFFFFFF, alpha);
         rect(g, "intro_cap_r", BAR_SIZES, 2f, xr, y, capW, barH, 0xFFFFFF, alpha);
     }
 
