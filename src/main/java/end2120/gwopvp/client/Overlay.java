@@ -217,7 +217,7 @@ public final class Overlay {
         float cx = w / 2f;
         // dark teal tint + fine scanlines, like the CoD result screen
         g.fill(0, 0, w, h, Draw.alpha(0x6618242C, a));
-        for (int y = 0; y < h; y += 3) g.fill(0, y, w, y + 1, Draw.alpha(0x0EFFFFFF, a));
+        for (int y = 0; y < h; y += 2) g.fill(0, y, w, y + 1, Draw.alpha(0x07FFFFFF, a));
 
         String kind = banner.getString("kind");
         int place = banner.getInt("place");
@@ -250,7 +250,7 @@ public final class Overlay {
         // title
         Component tc = Draw.title(title);
         float ts = Mth.clamp(w * 0.42f / Math.max(1, Draw.width(tc)), 1.5f, 7f);
-        float titleY = h * 0.31f - 9 * ts / 2f + (age < 300 ? (1f - a) * 14f : 0f);
+        float titleY = h * 0.335f - 9 * ts / 2f + (age < 300 ? (1f - a) * 14f : 0f);
         Draw.text(g, tc, cx + 1.5f, titleY + 1.5f, ts, Draw.alpha(0x60000000, a), 0, false);
         Draw.text(g, tc, cx, titleY, ts, Draw.alpha(color, a), 0, false);
 
@@ -264,12 +264,12 @@ public final class Overlay {
         // emblem and scores
         Draw.emblem(g, cx, emY, er, a, bombMode);
         int left = banner.getInt("left"), right = banner.getInt("right"), target = banner.getInt("target");
-        float ns = er * 0.95f / 9f;
+        float ns = er * 0.78f / 9f;
         float gap = er + w * 0.04f;
-        Draw.text(g, Draw.num(String.valueOf(left)), cx - gap, emY - 9 * ns * 0.62f, ns, Draw.alpha(CYAN, a), 1, false);
-        Draw.text(g, Draw.num(String.valueOf(right)), cx + gap, emY - 9 * ns * 0.62f, ns, Draw.alpha(DIM_RED, a), -1, false);
+        Draw.text(g, Draw.num(String.valueOf(left)), cx - gap, emY - 9 * ns * 0.95f, ns, Draw.alpha(CYAN, a), 1, false);
+        Draw.text(g, Draw.num(String.valueOf(right)), cx + gap, emY - 9 * ns * 0.95f, ns, Draw.alpha(DIM_RED, a), -1, false);
         // team names with a thin line above and progress under them
-        float lineY = emY + 9 * ns * 0.45f;
+        float lineY = emY + 9 * ns * 0.38f;
         float span = w * 0.15f;
         Draw.line(g, cx - gap - span, lineY, cx - gap + 2, lineY, 1f, Draw.alpha(0x804FE3F0, a));
         Draw.line(g, cx + gap - 2, lineY, cx + gap + span, lineY, 1f, Draw.alpha(0x60B8323C, a));

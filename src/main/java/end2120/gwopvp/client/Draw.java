@@ -130,6 +130,17 @@ public final class Draw {
         g.fill(Math.round(x + w * 0.3f), Math.round(y), Math.round(x + w * 0.7f), Math.round(y + h * 0.18f), frame);
     }
 
+    /** Open bomb case (lid with a screen, keypad base) centred at (cx, cy), half-width s. */
+    public static void openCase(GuiGraphics g, float cx, float cy, float s, int light, int dark) {
+        // lid
+        g.fill(Math.round(cx - s * 0.8f), Math.round(cy - s * 0.95f), Math.round(cx + s * 0.8f), Math.round(cy + s * 0.15f), light);
+        g.fill(Math.round(cx - s * 0.6f), Math.round(cy - s * 0.75f), Math.round(cx + s * 0.25f), Math.round(cy - s * 0.05f), dark);
+        disc(g, cx + s * 0.5f, cy - s * 0.45f, Math.max(1f, s * 0.13f), dark);
+        // base (wider, flattened)
+        g.fill(Math.round(cx - s), Math.round(cy + s * 0.3f), Math.round(cx + s), Math.round(cy + s * 0.85f), light);
+        g.fill(Math.round(cx - s * 0.75f), Math.round(cy + s * 0.42f), Math.round(cx + s * 0.75f), Math.round(cy + s * 0.62f), dark);
+    }
+
     /** Crosshair glyph used as the emblem icon of the kill modes. */
     public static void crosshair(GuiGraphics g, float cx, float cy, float r, int color) {
         ring(g, cx, cy, r * 0.62f, Math.max(1f, r * 0.12f), color);
@@ -145,11 +156,11 @@ public final class Draw {
      * @param r half-diagonal
      */
     public static void emblem(GuiGraphics g, float cx, float cy, float r, float a, boolean bombMode) {
-        diamond(g, cx, cy, r, alpha(0xFFDCE6EE, a));
-        diamond(g, cx, cy, r * 0.9f, alpha(0xFF1B2833, a));
-        diamond(g, cx, cy, r * 0.84f, alpha(0xFF253C4C, a));
-        int red = alpha(0xFFFF2E3E, a);
-        float t = Math.max(1f, r * 0.05f);
+        diamond(g, cx, cy, r, alpha(0xFFE6F0F6, a));
+        diamond(g, cx, cy, r * 0.9f, alpha(0xFF1E2E3A, a));
+        diamond(g, cx, cy, r * 0.84f, alpha(0xFF2B4658, a));
+        int red = alpha(0xFFFF3344, a);
+        float t = Math.max(1f, r * 0.07f);
         float d = r * 0.62f, s = r * 0.16f;
         chevron(g, cx, cy - d, s, (float) -Math.PI / 2, t, red);
         chevron(g, cx, cy + d, s, (float) Math.PI / 2, t, red);
@@ -157,8 +168,7 @@ public final class Draw {
         chevron(g, cx + d, cy, s, 0f, t, red);
         int icon = alpha(0xFFDDF4FF, a);
         if (bombMode) {
-            float w = r * 0.78f, h = r * 0.62f;
-            bombCase(g, cx - w / 2f, cy - h / 2f, w, h, icon, alpha(0xFF2C4A5E, a));
+            openCase(g, cx, cy, r * 0.42f, icon, alpha(0xFF2C4A5E, a));
         } else {
             crosshair(g, cx, cy, r * 0.36f, icon);
         }

@@ -55,24 +55,22 @@ public final class Hud {
             status = Overlay.tr(mine > theirs ? "gwopvp.hud.winning" : mine < theirs ? "gwopvp.hud.losing" : "gwopvp.hud.tied");
         }
         int statusColor = mine > theirs ? CYAN : mine < theirs ? RED : WHITE;
-        // emblem on the left edge
-        Draw.emblem(g, x + 9, y + 20, 13, 1f, mode == Mode.SEARCH_AND_DESTROY);
-        float nx = x + 26;
-        // my score + progress, enemy score
-        Draw.text(g, Draw.num(String.valueOf(mine)), nx, y, 2.0f, WHITE, -1, true);
-        float barX = nx, barW = 60, barY = y + 20;
+        // emblem on the left edge, scores stacked, status + clock to the right (compact, like the reference)
+        Draw.emblem(g, x + 6, y + 17, 12, 1f, mode == Mode.SEARCH_AND_DESTROY);
+        float nx = x + 22;
+        Draw.text(g, Draw.num(String.valueOf(mine)), nx, y, 1.25f, WHITE, -1, true);
+        float barX = nx, barW = 40, barY = y + 16;
         if (mode.rounds()) Draw.segments(g, barX, barY, barW, Math.max(1, target), mine, false, CYAN, 0x404FE3F0);
         else Overlay.bar(g, Math.round(barX), Math.round(barY), Math.round(barX + barW), mine / (float) Math.max(1, target), CYAN, false);
-        Draw.text(g, Draw.num(String.valueOf(theirs)), nx, y + 25, 2.0f, 0xFFE0E0E0, -1, true);
+        Draw.text(g, Draw.num(String.valueOf(theirs)), nx, y + 21, 1.25f, 0xFFE0E0E0, -1, true);
         if (!mode.rounds()) {
-            Overlay.bar(g, Math.round(barX), Math.round(y + 45), Math.round(barX + barW), theirs / (float) Math.max(1, target), RED, false);
+            Overlay.bar(g, Math.round(barX), Math.round(y + 37), Math.round(barX + barW), theirs / (float) Math.max(1, target), RED, false);
         }
-        // status word and clock to the right
-        float sx = barX + barW + 26;
-        Draw.text(g, Draw.hud(status.toUpperCase(Locale.ROOT)), sx, y + 9, 1f, statusColor, 0, true);
+        float sx = barX + barW + 22;
+        Draw.text(g, Draw.hud(status.toUpperCase(Locale.ROOT)), sx, y + 4, 0.9f, statusColor, 0, true);
         int timeColor = ClientState.bomb == ClientState.BOMB_PLANTED ? RED : WHITE;
-        Draw.text(g, Draw.hud(clockText(false)), sx, y + 33, 1f, timeColor, 0, true);
-        int ly = y + 52;
+        Draw.text(g, Draw.hud(clockText(false)), sx, y + 24, 0.9f, timeColor, 0, true);
+        int ly = y + 44;
         if (mode.rounds()) {
             String r = Component.translatable("gwopvp.hud.round", ClientState.round).getString().toUpperCase(Locale.ROOT);
             Draw.text(g, Draw.hud(r), x, ly, 0.8f, GREY, -1, true);
