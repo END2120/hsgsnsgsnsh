@@ -1,5 +1,6 @@
 package end2120.halleffect.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import end2120.halleffect.api.HallEffectApi;
 import end2120.halleffect.bridge.BridgeServer;
 import end2120.halleffect.bridge.KeyboardProvider;
@@ -7,12 +8,14 @@ import end2120.halleffect.client.SettingsScreen;
 import end2120.halleffect.curve.ResponseCurve;
 import end2120.halleffect.input.AnalogHub;
 import end2120.halleffect.input.Config;
+import end2120.halleffect.input.Role;
 import end2120.halleffect.proto.FakeKeyboard;
 import end2120.halleffect.proto.HidIo;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -68,6 +71,7 @@ public final class HallEffectTest implements FabricClientGameTest {
 			walking();
 			if (!usb) {
 				options();
+				choosingKeys();
 				flying(world);
 				boat(world);
 				learning();
@@ -174,6 +178,102 @@ public final class HallEffectTest implements FabricClientGameTest {
 		speed();
 	}
 
+	private static final int E = 0x08;
+
+	private boolean inventoryOpens() {
+		ctx.getInput().pressKey(E);
+		ctx.waitTicks(3);
+		boolean open = ctx.computeOnClient(mc -> mc.gui.screen() != null);
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(3);
+		ctx.waitFor(mc -> AnalogHub.INSTANCE.isLive());
+		ctx.waitTicks(2);
+		return open;
+	}
+
+	private void choosingKeys() {
+		Config c = AnalogHub.INSTANCE.config();
+		// Every key is read, not just the ones that move the player.
+		for (int key : FakeKeyboard.TKL) {
+			if (key == G) continue;
+			fake.press(key, 1234);
+			long end = System.nanoTime() + 2_000_000_000L;
+			while (HallEffectApi.travelMicrometres(key) != 1234 && System.nanoTime() < end) Thread.onSpinWait();
+			check(HallEffectApi.travelMicrometres(key) == 1234, "key " + key + " is read");
+			fake.press(key, 0);
+		}
+		say("all keys are read");
+		check(inventoryOpens(), "E is an ordinary key");
+
+		// E walks: analog in the game, and nothing else while it does.
+		c.assign(Role.FORWARD, E);
+		ctx.waitTicks(3);
+		close("walking with E", speed(E, 2000), WALK * 0.5, 0.006);
+		speed(E, 0);
+		check(!inventoryOpens(), "E does not open the inventory while it walks");
+		close("W's sensor no longer walks", speed(W, 2000), 0, 0.001);
+		speed();
+		ctx.waitTicks(10);
+		ctx.getInput().holdKey(o -> o.keyUp);
+		close("but W is an ordinary key", speed(), WALK, 0.006);
+		ctx.getInput().releaseKey(o -> o.keyUp);
+		c.enabled = false;
+		ctx.waitTicks(3);
+		check(inventoryOpens(), "E is ordinary again when analog movement is off");
+		c.enabled = true;
+		c.assign(Role.FORWARD, 0);
+
+		c.assign(Role.UP, E);
+		ctx.waitTicks(20);
+		double floor = position().y;
+		press(E, 2500);
+		waitForTravel();
+		ctx.waitTicks(4);
+		check(position().y > floor + 0.4, "E jumps");
+		press(E, 0);
+		c.assign(Role.UP, 0);
+		ctx.waitTicks(20);
+
+		c.keys.get(Role.LEFT).analog = false;
+		close("A switched to ordinary", speed(A, 2000), 0, 0.001);
+		ctx.getInput().holdKey(o -> o.keyLeft);
+		close("and pressed", speed(A, 2000), WALK, 0.006);
+		ctx.getInput().releaseKey(o -> o.keyLeft);
+		c.keys.get(Role.LEFT).analog = true;
+		speed();
+
+		HallEffectApi.claim("other_mod", E);
+		ctx.waitTicks(3);
+		check(HallEffectApi.isTaken(E) && !inventoryOpens(), "a key another mod uses is not ordinary");
+		ctx.setScreen(() -> new SettingsScreen(null));
+		ctx.waitTicks(2);
+		check(!HallEffectApi.isTaken(E), "except while a screen is open");
+		ctx.setScreen(() -> null);
+		ctx.waitFor(mc -> HallEffectApi.isTaken(E));
+		HallEffectApi.release("other_mod");
+		ctx.waitTicks(3);
+		check(inventoryOpens(), "and after the mod lets go");
+
+		// The settings screen: press the button, then a key.
+		ctx.setScreen(() -> new SettingsScreen(null));
+		ctx.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).show(SettingsScreen.Tab.KEYS));
+		ctx.waitTicks(2);
+		ctx.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).beginAssign(Role.BACK));
+		ctx.waitTicks(2);
+		ctx.takeScreenshot("2-assigning");
+		ctx.getInput().pressKey(0x09);
+		ctx.waitTicks(2);
+		check(c.keys.get(Role.BACK).key == 0x09, "F was assigned from the screen");
+		ctx.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).beginAssign(Role.BACK));
+		ctx.getInput().pressKey(S);
+		ctx.waitTicks(2);
+		check(c.keys.get(Role.BACK).key == 0, "the usual key means follow Minecraft");
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(3);
+		ctx.waitFor(mc -> AnalogHub.INSTANCE.isLive());
+		say("choosing keys works");
+	}
+
 	private void flying(TestSingleplayerContext world) {
 		world.getServer().runCommand("gamemode creative @a");
 		ctx.waitTicks(5);
@@ -248,6 +348,11 @@ public final class HallEffectTest implements FabricClientGameTest {
 		check(HallEffectApi.hasKey(G) && HallEffectApi.hasKey(W), "stray keys change nothing");
 	}
 
+	private static void waitBriefly(int ms) {
+		long end = System.nanoTime() + ms * 1_000_000L;
+		while (System.nanoTime() < end) Thread.onSpinWait();
+	}
+
 	private void waitForTravel() {
 		// Real events arrive a moment after the sensor moves.
 		long end = System.nanoTime() + 60_000_000L;
@@ -272,7 +377,7 @@ public final class HallEffectTest implements FabricClientGameTest {
 		press(SPACE, 0);
 		ctx.waitTicks(20);
 		press(0x08, 2500);
-		ctx.waitForScreen(net.minecraft.client.gui.screens.inventory.InventoryScreen.class);
+		ctx.waitForScreen(InventoryScreen.class);
 		press(0x08, 0);
 		ctx.waitTicks(10);
 		check(closes > 0, "the keyboard is given back in menus");
@@ -281,6 +386,44 @@ public final class HallEffectTest implements FabricClientGameTest {
 		close("and taken again", speed(W, 2000), WALK * 0.5, 0.006);
 		ctx.waitTicks(5);
 		speed();
+
+		press(E, 2500);
+		waitBriefly(30);
+		press(E, 0);
+		ctx.waitForScreen(InventoryScreen.class);
+		say("a 30 ms tap counts");
+		press(E, 2500);
+		ctx.waitTicks(12);
+		ctx.setScreen(() -> null);
+		ctx.waitFor(mc -> AnalogHub.INSTANCE.isLive());
+		ctx.waitTicks(10);
+		check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "a key still held when a screen closes is not a new press");
+		check(ctx.computeOnClient(mc -> InputConstants.isKeyDown(E)), "but it is down for code that asks");
+		press(E, 0);
+		ctx.waitTicks(5);
+		check(!ctx.computeOnClient(mc -> InputConstants.isKeyDown(E)), "and up again");
+
+		ctx.setScreen(() -> new SettingsScreen(null));
+		ctx.waitTicks(15);
+		press(0x29, 2500);
+		waitBriefly(40);
+		press(0x29, 0);
+		ctx.waitFor(mc -> mc.gui.screen() == null);
+		say("Escape closes the settings");
+
+		// Nothing analog in use: the keyboard goes back to the system completely.
+		AnalogHub.INSTANCE.config().enabled = false;
+		ctx.waitTicks(15);
+		check(!HallEffectApi.isConnected(), "not read while unused");
+		HallEffectApi.claim("other_mod", E);
+		ctx.waitFor(mc -> HallEffectApi.isTaken(E));
+		press(E, 2500);
+		ctx.waitTicks(5);
+		check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "a claimed key stays quiet on USB too");
+		press(E, 0);
+		HallEffectApi.release("other_mod");
+		AnalogHub.INSTANCE.config().enabled = true;
+		ctx.waitTicks(5);
 		return server;
 	}
 
@@ -331,7 +474,7 @@ public final class HallEffectTest implements FabricClientGameTest {
 
 	/** Blocks per tick once the player has settled. No arguments: let go of everything. */
 	private double speed(int... keysAndTravel) {
-		for (int key : new int[] {W, A, S, D}) press(key, 0);
+		for (int key : new int[] {W, A, S, D, E}) press(key, 0);
 		for (int i = 0; i < keysAndTravel.length; i += 2) press(keysAndTravel[i], keysAndTravel[i + 1]);
 		// The game may be catching up on ticks; the keyboard lives in real time.
 		waitForTravel();

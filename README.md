@@ -16,6 +16,8 @@ Minecraft Java 26.3 / Fabric 用。最初の対応機種は **Pulsar PCMK 3 HE**
 * ボートの速度と曲がり方、クリエイティブ飛行の上昇・下降速度も連動
 * デッドゾーン、最大になる深さ、反応曲線、最低速度を「移動・ボート・飛行」ごとに設定
 * キーの押し込み具合を画面に表示
+* 前進・後退・左右・ジャンプ・スニークを、どのキーでアナログ操作するか選べる（「普通のキー」にも戻せる）
+* それ以外のキーもすべて読み取り、普段は普通のキーとして動作
 
 設定はゲーム中に **H** キー、またはMod Menuから開けます。
 
@@ -78,6 +80,18 @@ if (share.get("hall_effect:depth") instanceof IntToDoubleFunction depth) {
 | `hall_effect:depth` | `IntToDoubleFunction` | 0..1 |
 | `hall_effect:travel_um` | `IntUnaryOperator` | マイクロメートル |
 | `hall_effect:connected` | `BooleanSupplier` | 値が届いているか |
+
+### キーを専用にする
+
+`depth` を読むだけなら、そのキーは普通のキーとしても動き続けます。押し込みに別の意味を持たせるときは、使う間だけ予約してください。
+
+```java
+HallEffectApi.claim("modid", InputConstants.KEY_E, InputConstants.KEY_R); // 普通のキーとしての動作が止まる
+HallEffectApi.release("modid");                                           // 元に戻る
+```
+
+予約中でも、画面（チャットやインベントリ）を開いている間とキーボードが未接続の間は、自動で普通のキーに戻ります。
+ObjectShareでは `hall_effect:claim`（`BiConsumer<String, int[]>`、空の配列で解除）です。
 
 メニュー画面でも値が必要なら `HallEffectApi.keepReading("modid", true)` を呼び、終わったら `false` で戻してください。
 

@@ -23,6 +23,7 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntToDoubleFunction;
 import java.util.function.IntUnaryOperator;
@@ -58,14 +59,17 @@ public final class HallEffect implements ClientModInitializer {
 		ObjectShare share = FabricLoader.getInstance().getObjectShare();
 		share.put("hall_effect:depth", (IntToDoubleFunction) HallEffectApi::depth);
 		share.put("hall_effect:travel_um", (IntUnaryOperator) HallEffectApi::travelMicrometres);
+		share.put("hall_effect:claim", (BiConsumer<String, int[]>) HallEffectApi::claim);
 		share.put("hall_effect:connected", (BooleanSupplier) HallEffectApi::isConnected);
 	}
 
 	private void tick(Minecraft mc) {
 		AnalogHub hub = AnalogHub.INSTANCE;
 		if (hub.config() == null) return;
-		hub.tick(mc.player != null && mc.gui.screen() == null);
-		KeySynth.tick(mc);
+		// Where nothing uses the values, a keyboard that had to be taken from the system is given back.
+		boolean used = AnalogMovement.wantsToSteer(mc) || hub.hasClaims();
+		hub.tick(mc.player != null && mc.gui.screen() == null && (used || !hub.isGrabbed()));
+		KeySynth.tick();
 		while (openSettings.consumeClick()) mc.gui.setScreen(new SettingsScreen(mc.gui.screen()));
 		while (toggleHud.consumeClick()) {
 			hub.config().hud = !hub.config().hud;
@@ -75,7 +79,7 @@ public final class HallEffect implements ClientModInitializer {
 			level = mc.level;
 			told = false;
 		}
-		if (!told && mc.player != null && mc.gui.screen() == null && hub.isLive()) {
+		if (!told && mc.player != null && mc.gui.screen() == null && hub.status() == AnalogHub.Status.CONNECTED) {
 			told = true;
 			if (hub.config().enabled && !AnalogMovement.allowedHere(mc)) {
 				mc.player.sendOverlayMessage(Component.translatable("hall_effect.message.server"));

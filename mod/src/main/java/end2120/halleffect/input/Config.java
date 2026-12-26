@@ -31,6 +31,9 @@ public final class Config {
 	public ResponseCurve boat = new ResponseCurve();
 	public ResponseCurve flight = new ResponseCurve();
 
+	/** Which keys are analog, by role. */
+	public Map<Role, Role.Choice> keys = new LinkedHashMap<>();
+
 	public boolean depthSprint = true;
 	public float sprintAt = 0.9f;
 	public boolean lightSneak = false;
@@ -45,6 +48,10 @@ public final class Config {
 	public String clientId = "";
 	/** Corrections learnt from real key presses: "device name/keys" to key to sensor. */
 	public Map<String, Map<Integer, Integer>> learned = new LinkedHashMap<>();
+
+	public Config() {
+		for (Role role : Role.values()) keys.put(role, new Role.Choice());
+	}
 
 	private static Path file() {
 		return FabricLoader.getInstance().getConfigDir().resolve("hall_effect.json");
@@ -69,6 +76,13 @@ public final class Config {
 		movement = (movement == null ? new ResponseCurve() : movement).sanitize();
 		boat = (boat == null ? new ResponseCurve() : boat).sanitize();
 		flight = (flight == null ? new ResponseCurve() : flight).sanitize();
+		if (keys == null) keys = new LinkedHashMap<>();
+		keys.keySet().removeIf(r -> r == null);
+		for (Role role : Role.values()) {
+			Role.Choice c = keys.get(role);
+			if (c == null) keys.put(role, c = new Role.Choice());
+			if (c.key < 0 || c.key > 255) c.key = 0;
+		}
 		sprintAt = Float.isFinite(sprintAt) ? Math.clamp(sprintAt, 0.3f, 1f) : 0.9f;
 		sneakBelow = Float.isFinite(sneakBelow) ? Math.clamp(sneakBelow, 0.05f, 0.6f) : 0.2f;
 		if (hudCorner == null) hudCorner = Corner.TOP_LEFT;
@@ -80,6 +94,12 @@ public final class Config {
 			clientId = HexFormat.of().formatHex(id);
 			save();
 		}
+	}
+
+	/** Gives a role its own key; 0 goes back to Minecraft's. A key can only have one role. */
+	public void assign(Role role, int key) {
+		for (Role.Choice c : keys.values()) if (key > 0 && c.key == key) c.key = 0;
+		keys.get(role).key = key;
 	}
 
 	public synchronized void save() {

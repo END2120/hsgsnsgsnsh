@@ -13,7 +13,8 @@ import net.minecraft.world.phys.Vec2;
  *
  * <p>Mods that do not want to compile against Hall Effect can fetch plain JDK types from Fabric's object share:
  * {@code hall_effect:depth} (IntToDoubleFunction, 0..1), {@code hall_effect:travel_um} (IntUnaryOperator) and
- * {@code hall_effect:connected} (BooleanSupplier).
+ * {@code hall_effect:connected} (BooleanSupplier). {@code hall_effect:claim} (BiConsumer of String and int[]) works like
+ * {@link #claim}; an empty array releases.
  */
 public final class HallEffectApi {
 	private HallEffectApi() {
@@ -75,6 +76,26 @@ public final class HallEffectApi {
 	 */
 	public static void keepReading(String modId, boolean keep) {
 		AnalogHub.INSTANCE.keepReading(modId, keep);
+	}
+
+	/**
+	 * Reserves keys for your mod's analog use. While the player is in the game, they stop acting as ordinary keys:
+	 * no bindings, no key events. They go back to normal by themselves while a screen is open, when the keyboard is
+	 * not delivering values, and once you release them. Replaces your earlier claim.
+	 *
+	 * <p>Only reading {@link #depth(int)} needs no claim; the key then keeps its ordinary function as well.
+	 */
+	public static void claim(String modId, int... keys) {
+		AnalogHub.INSTANCE.claim(modId, keys);
+	}
+
+	public static void release(String modId) {
+		AnalogHub.INSTANCE.claim(modId);
+	}
+
+	/** Is the key serving as an analog key at the moment, with its ordinary function suspended? */
+	public static boolean isTaken(int key) {
+		return AnalogHub.INSTANCE.isTaken(key);
 	}
 
 	/** Called on the reader thread for every new set of values. Must return quickly. */

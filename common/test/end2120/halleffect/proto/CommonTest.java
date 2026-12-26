@@ -55,6 +55,9 @@ public final class CommonTest {
 					kb.watch(new int[] {w, d});
 					int[] out = new int[87];
 					check(kb.poll(out), "polls");
+					fake.press(0x3F, 1500);
+					for (int i = 0; i < 11; i++) kb.poll(out);
+					check(out[FakeKeyboard.channelOf(0x3F)] == 1500, "every other key is read too");
 					check(out[w] == 1840 && out[d] == 77 && out[0] == 0, "travel arrives");
 				}
 			}

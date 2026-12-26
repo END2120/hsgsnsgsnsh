@@ -65,5 +65,19 @@
 	"hall_effect.status.denied": "Refused",
 	"hall_effect.status.no_access": "No access",
 	"hall_effect.status.connected": "Connected",
-	"hall_effect.message.server": "Analog movement is off on servers (change it with H → Other)"
+	"hall_effect.message.server": "Analog movement is off on servers (change it with H → Other)",
+	"hall_effect.tab.keys": "Keys",
+	"hall_effect.role.forward": "Forward",
+	"hall_effect.role.back": "Back",
+	"hall_effect.role.left": "Left",
+	"hall_effect.role.right": "Right",
+	"hall_effect.role.up": "Jump / up",
+	"hall_effect.role.down": "Sneak / down",
+	"hall_effect.keys.press": "> Press a key <",
+	"hall_effect.keys.analog": "Analog",
+	"hall_effect.keys.plain": "Ordinary",
+	"hall_effect.option.assign.tip": "Choose the analog key. Press this, then a key, or tap one in the picture. Choosing the usual key follows Minecraft's controls again.",
+	"hall_effect.option.analog.tip": "Ordinary keys are just on or off.",
+	"hall_effect.keys.help": "Gold keys are analog. The others are read too, but act as ordinary keys.",
+	"hall_effect.keys.claimed": "in use by %s"
 }

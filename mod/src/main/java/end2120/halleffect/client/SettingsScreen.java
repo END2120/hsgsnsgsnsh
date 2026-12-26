@@ -1,11 +1,14 @@
 package end2120.halleffect.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import end2120.halleffect.HallEffect;
 import end2120.halleffect.curve.ResponseCurve;
 import end2120.halleffect.input.AnalogHub;
+import end2120.halleffect.input.AnalogMovement;
 import end2120.halleffect.input.Config;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Options;
+import end2120.halleffect.input.Role;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -13,6 +16,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -22,7 +26,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class SettingsScreen extends Screen {
-	public enum Tab { MOVE, SPRINT, BOAT, FLIGHT, OTHER }
+	public enum Tab { MOVE, KEYS, SPRINT, BOAT, FLIGHT, OTHER }
 
 	private static final Identifier ICON = HallEffect.id("icon");
 	private static final int ROW = 22;
@@ -39,6 +43,8 @@ public final class SettingsScreen extends Screen {
 	private int panelWidth;
 	private int left;
 	private int panelBottom;
+	/** The role that takes the next key. */
+	private Role assigning;
 
 	public SettingsScreen(Screen parent) {
 		super(Component.translatable("hall_effect.title"));
@@ -47,6 +53,7 @@ public final class SettingsScreen extends Screen {
 
 	public void show(Tab tab) {
 		this.tab = tab;
+		assigning = null;
 		rebuildWidgets();
 	}
 
@@ -70,11 +77,11 @@ public final class SettingsScreen extends Screen {
 			b.active = t != tab;
 			addRenderableWidget(b);
 		}
-		Options keys = minecraft.options;
 		switch (tab) {
-			case MOVE -> curve(config.movement, keys.keyUp, keys.keyLeft, keys.keyDown, keys.keyRight);
-			case BOAT -> curve(config.boat, keys.keyUp, keys.keyLeft, keys.keyDown, keys.keyRight);
-			case FLIGHT -> curve(config.flight, keys.keyJump, keys.keyShift);
+			case MOVE -> curve(config.movement, Role.FORWARD, Role.LEFT, Role.BACK, Role.RIGHT);
+			case KEYS -> keys();
+			case BOAT -> curve(config.boat, Role.FORWARD, Role.LEFT, Role.BACK, Role.RIGHT);
+			case FLIGHT -> curve(config.flight, Role.UP, Role.DOWN);
 			case SPRINT -> {
 				toggle("depth_sprint", config.depthSprint, v -> config.depthSprint = v);
 				slider("sprint_at", config.sprintAt, 0.3f, 1f, v -> config.sprintAt = v, SettingsScreen::percent);
@@ -103,7 +110,7 @@ public final class SettingsScreen extends Screen {
 		return um < 2000 ? 0 : um;
 	}
 
-	private void curve(ResponseCurve c, KeyMapping... keys) {
+	private void curve(ResponseCurve c, Role... keys) {
 		slider("inner", c.inner, 0f, 0.6f, v -> {
 			c.inner = v;
 			c.outer = Math.max(c.outer, v + 0.05f);
@@ -120,10 +127,66 @@ public final class SettingsScreen extends Screen {
 		addRenderableWidget(new CurveGraph(panelX, TOP, panelWidth, h, c, keys));
 	}
 
+	private void keys() {
+		int switchWidth = 62;
+		for (Role role : Role.values()) {
+			Role.Choice choice = config.keys.get(role);
+			Component name = tr("role." + role.name().toLowerCase());
+			Component key = assigning == role ? tr("keys.press").copy().withStyle(ChatFormatting.YELLOW)
+					: Component.literal(KeyNames.of(AnalogMovement.keyOf(role)));
+			Button assign = Button.builder(CommonComponents.optionNameValue(name, key), b -> {
+				beginAssign(assigning == role ? null : role);
+			}).bounds(rowX, rowY, rowWidth - switchWidth - 2, 20).tooltip(tip("assign")).build();
+			assign.setTooltipDelay(TOOLTIP_DELAY);
+			assign.active = choice.analog;
+			addRenderableWidget(assign);
+			CycleButton<Boolean> mode = CycleButton.<Boolean>builder(v -> tr(v ? "keys.analog" : "keys.plain"), choice.analog)
+					.withValues(true, false).displayOnlyValue().withTooltip(v -> tip("analog"))
+					.create(rowX + rowWidth - switchWidth, rowY, switchWidth, 20, name, (b, v) -> {
+						choice.analog = v;
+						assigning = null;
+						rebuildWidgets();
+					});
+			addRow(mode);
+		}
+		addRenderableWidget(new KeyboardPicture(panelX, TOP, panelWidth, panelBottom - TOP, this::assign));
+	}
+
+	/** The next key goes to this role; null cancels. */
+	public void beginAssign(Role role) {
+		assigning = role;
+		rebuildWidgets();
+	}
+
+	/** From a key press or a click on the picture. */
+	private boolean assign(int key) {
+		if (assigning == null || key <= 0 || key > 255) return false;
+		int usual = InputConstants.UNKNOWN.getValue();
+		var bound = KeyMappingHelper.getBoundKeyOf(assigning.binding(minecraft.options));
+		if (bound.getType() == InputConstants.Type.KEYBOARD) usual = bound.getValue();
+		config.assign(assigning, key == usual ? 0 : key);
+		assigning = null;
+		rebuildWidgets();
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (assigning == null) return super.keyPressed(event);
+		if (event.key() == InputConstants.KEY_ESCAPE) {
+			assigning = null;
+			rebuildWidgets();
+			return true;
+		}
+		return assign(event.key()) || super.keyPressed(event);
+	}
+
 	private void reset() {
+		assigning = null;
 		Config fresh = new Config();
 		switch (tab) {
 			case MOVE -> config.movement = fresh.movement;
+			case KEYS -> config.keys = fresh.keys;
 			case BOAT -> config.boat = fresh.boat;
 			case FLIGHT -> config.flight = fresh.flight;
 			case SPRINT -> {
@@ -157,6 +220,7 @@ public final class SettingsScreen extends Screen {
 		g.text(font, state, stateX, 10, ok ? 0xFF7CE38B : Ui.GOLD);
 		g.fill(stateX - 8, 11, stateX - 3, 16, ok ? 0xFF7CE38B : Ui.GOLD);
 
+		if (tab == Tab.KEYS) return;
 		if (tab == Tab.MOVE || tab == Tab.BOAT || tab == Tab.FLIGHT) {
 			KeyDisplay.draw(g, panelX + (panelWidth - KeyDisplay.WIDTH) / 2, panelBottom - KeyDisplay.HEIGHT);
 			return;

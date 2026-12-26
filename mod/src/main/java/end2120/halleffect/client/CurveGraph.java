@@ -2,8 +2,8 @@ package end2120.halleffect.client;
 
 import end2120.halleffect.curve.ResponseCurve;
 import end2120.halleffect.input.AnalogHub;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.minecraft.client.KeyMapping;
+import end2120.halleffect.input.AnalogMovement;
+import end2120.halleffect.input.Role;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -16,10 +16,10 @@ import net.minecraft.network.chat.Component;
 final class CurveGraph extends AbstractWidget {
 	private static final int GRAB = 14;
 	private final ResponseCurve curve;
-	private final KeyMapping[] keys;
+	private final Role[] keys;
 	private int dragging = -1;
 
-	CurveGraph(int x, int y, int w, int h, ResponseCurve curve, KeyMapping... keys) {
+	CurveGraph(int x, int y, int w, int h, ResponseCurve curve, Role... keys) {
 		super(x, y, w, h, Component.translatable("hall_effect.graph"));
 		this.curve = curve;
 		this.keys = keys;
@@ -65,8 +65,9 @@ final class CurveGraph extends AbstractWidget {
 			}
 		}
 		float deepest = 0f;
-		for (KeyMapping binding : keys) {
-			int key = KeyMappingHelper.getBoundKeyOf(binding).getValue();
+		for (Role role : keys) {
+			int key = AnalogMovement.keyOf(role);
+			if (!AnalogHub.INSTANCE.config().keys.get(role).analog) continue;
 			float depth = AnalogHub.INSTANCE.depth(key);
 			if (depth <= 0.01f) continue;
 			int x = px(depth);

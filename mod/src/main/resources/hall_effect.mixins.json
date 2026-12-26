@@ -2,6 +2,15 @@
 	"required": true,
 	"package": "end2120.halleffect.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["AbstractBoatMixin", "ClientInputAccessor", "KeyboardHandlerMixin", "KeyboardInputMixin", "LocalPlayerMixin"],
-	"injectors": { "defaultRequire": 1 }
+	"client": [
+		"AbstractBoatMixin",
+		"ClientInputAccessor",
+		"InputConstantsMixin",
+		"KeyboardHandlerMixin",
+		"KeyboardInputMixin",
+		"LocalPlayerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
 }

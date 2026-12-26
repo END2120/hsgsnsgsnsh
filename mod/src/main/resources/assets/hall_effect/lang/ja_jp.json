@@ -65,5 +65,19 @@
 	"hall_effect.status.denied": "拒否されました",
 	"hall_effect.status.no_access": "読み取り不可",
 	"hall_effect.status.connected": "接続中",
-	"hall_effect.message.server": "サーバーではアナログ移動はオフです(Hキーの設定 → その他 で変更)"
+	"hall_effect.message.server": "サーバーではアナログ移動はオフです(Hキーの設定 → その他 で変更)",
+	"hall_effect.tab.keys": "キー",
+	"hall_effect.role.forward": "前進",
+	"hall_effect.role.back": "後退",
+	"hall_effect.role.left": "左",
+	"hall_effect.role.right": "右",
+	"hall_effect.role.up": "ジャンプ・上昇",
+	"hall_effect.role.down": "スニーク・下降",
+	"hall_effect.keys.press": "> キーを押す <",
+	"hall_effect.keys.analog": "アナログ",
+	"hall_effect.keys.plain": "普通",
+	"hall_effect.option.assign.tip": "アナログで使うキーを選びます。押してからキーを押すか、右の図のキーをタップしてください。元のキーを選ぶとMinecraftの設定に戻ります。",
+	"hall_effect.option.analog.tip": "「普通」にすると、押し込み具合を使わないオン・オフのキーになります。",
+	"hall_effect.keys.help": "金色の枠がアナログのキーです。ほかのキーも読み取れますが、普段は普通のキーとして働きます。",
+	"hall_effect.keys.claimed": "%s が使用中"
 }

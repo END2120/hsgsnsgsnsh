@@ -6,7 +6,6 @@ import end2120.halleffect.mixin.ClientInputAccessor;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Input;
@@ -29,6 +28,9 @@ public final class AnalogMovement {
 	private static float right;
 	private static boolean sprinting;
 	private static boolean sneaking;
+	private static boolean rising;
+	private static boolean sinking;
+	private static boolean jumping;
 
 	private AnalogMovement() {
 	}
@@ -42,38 +44,43 @@ public final class AnalogMovement {
 			return;
 		}
 		Config config = HUB.config();
-		Options keys = mc.options;
 		boolean boat = player.getControlledVehicle() instanceof AbstractBoat;
 		ResponseCurve curve = boat ? config.boat : config.movement;
-		forward = value(keys.keyUp, curve);
-		back = value(keys.keyDown, curve);
-		left = value(keys.keyLeft, curve);
-		right = value(keys.keyRight, curve);
+		float ahead = travel(Role.FORWARD);
+		float behind = travel(Role.BACK);
+		float leftwards = travel(Role.LEFT);
+		float rightwards = travel(Role.RIGHT);
+		forward = curve.apply(ahead);
+		back = curve.apply(behind);
+		left = curve.apply(leftwards);
+		right = curve.apply(rightwards);
 		active = true;
 
-		float ahead = forward - back;
-		float side = left - right;
+		float y = forward - back;
+		float x = left - right;
 		// Length is the deepest key, direction comes from both, so a half pressed diagonal is half speed too.
-		float amount = Math.min(1f, Math.max(Math.abs(ahead), Math.abs(side)));
-		Vec2 v = new Vec2(side, ahead);
+		float amount = Math.min(1f, Math.max(Math.abs(y), Math.abs(x)));
+		Vec2 v = new Vec2(x, y);
 		vector = amount < 0.001f ? Vec2.ZERO : v.scale(amount / v.length());
 		((ClientInputAccessor) input).hallEffect$setMoveVector(vector);
 
 		Input old = input.keyPresses;
 		boolean moving = vector != Vec2.ZERO;
-		float depth = normalized(keys.keyUp, curve);
+		float depth = curve.normalize(ahead);
 		boolean wasSprinting = sprinting;
-		sprinting = config.depthSprint && !boat && ahead > 0f
+		sprinting = config.depthSprint && !boat && y > 0f
 				&& depth >= config.sprintAt - (sprinting ? HYSTERESIS : 0f);
 		if (wasSprinting && !sprinting && !old.sprint()) player.setSprinting(false);
 
-		float deepest = Math.max(Math.max(depth, normalized(keys.keyDown, curve)),
-				Math.max(normalized(keys.keyLeft, curve), normalized(keys.keyRight, curve)));
+		float deepest = curve.normalize(Math.max(Math.max(ahead, behind), Math.max(leftwards, rightwards)));
 		sneaking = config.lightSneak && moving && !player.isPassenger() && !player.getAbilities().flying && !player.isInWater()
 				&& deepest < config.sneakBelow + (sneaking ? HYSTERESIS : 0f);
 
+		rising = heldOwnKey(Role.UP, rising);
+		sinking = heldOwnKey(Role.DOWN, sinking);
+		jumping = old.jump() || rising;
 		input.keyPresses = new Input(forward > 0f, back > 0f, left > 0f, right > 0f,
-				old.jump(), old.shift() || sneaking, old.sprint() || sprinting);
+				jumping, old.shift() || sneaking || sinking, old.sprint() || sprinting);
 	}
 
 	private static void reset(LocalPlayer player) {
@@ -81,11 +88,19 @@ public final class AnalogMovement {
 		active = false;
 		sprinting = false;
 		sneaking = false;
+		rising = false;
+		sinking = false;
+		jumping = false;
 		vector = Vec2.ZERO;
 	}
 
-	private static boolean canSteer(Minecraft mc) {
-		return HUB.config().enabled && mc.gui.screen() == null && HUB.isLive() && allowedHere(mc);
+	static boolean canSteer(Minecraft mc) {
+		return wantsToSteer(mc) && mc.gui.screen() == null && HUB.isLive();
+	}
+
+	/** Would analog movement be used here if values were coming in? */
+	public static boolean wantsToSteer(Minecraft mc) {
+		return mc.player != null && HUB.config().enabled && allowedHere(mc);
 	}
 
 	/** False on servers unless the player switched it on there. */
@@ -98,30 +113,52 @@ public final class AnalogMovement {
 		return key.getType() == InputConstants.Type.KEYBOARD ? key.getValue() : -1;
 	}
 
-	/** 0..1 for a binding. Falls back to on/off when the key has no sensor or something else is pressing it. */
-	public static float value(KeyMapping binding, ResponseCurve curve) {
-		int key = keyOf(binding);
-		if (HUB.hasKey(key) && HUB.isLive()) {
-			float v = curve.apply(HUB.depth(key));
-			// Down although its sensor has been still: a second keyboard, or a launcher's touch button.
-			if (v > 0f || !binding.isDown() || HUB.movedRecently(key, RECENT)) return v;
-			return 1f;
-		}
-		return binding.isDown() ? 1f : 0f;
+	/** Has this role been given a key of its own, apart from Minecraft's controls? */
+	public static boolean hasOwnKey(Role role) {
+		Role.Choice c = HUB.config().keys.get(role);
+		return c.analog && c.key > 0;
 	}
 
-	private static float normalized(KeyMapping binding, ResponseCurve curve) {
-		int key = keyOf(binding);
-		if (!HUB.hasKey(key)) return binding.isDown() ? 1f : 0f;
-		float v = curve.normalize(HUB.depth(key));
-		return v == 0f && binding.isDown() && !HUB.movedRecently(key, RECENT) ? 1f : v;
+	/** The key whose depth counts for this role, or -1. */
+	public static int keyOf(Role role) {
+		Role.Choice c = HUB.config().keys.get(role);
+		if (c.key > 0) return c.key;
+		int key = keyOf(role.binding(Minecraft.getInstance().options));
+		for (Role other : Role.values()) if (other != role && hasOwnKey(other) && HUB.config().keys.get(other).key == key) return -1;
+		return key;
+	}
+
+	/** 0..1 of the stroke. Keys that only know on and off give 0 or 1. */
+	private static float travel(Role role) {
+		KeyMapping binding = role.binding(Minecraft.getInstance().options);
+		Role.Choice c = HUB.config().keys.get(role);
+		if (!c.analog) return binding.isDown() ? 1f : 0f;
+		if (c.key > 0) return binding.isDown() ? 1f : HUB.depth(c.key);
+		int key = keyOf(role);
+		return key < 0 ? binding.isDown() ? 1f : 0f : travel(binding, key);
+	}
+
+	/** Falls back to on/off when the key has no sensor or something else is pressing it. */
+	private static float travel(KeyMapping binding, int key) {
+		if (!HUB.hasKey(key) || !HUB.isLive()) return binding.isDown() ? 1f : 0f;
+		// Down although its sensor has been still: a second keyboard, or a launcher's touch button.
+		if (binding.isDown() && !HUB.movedRecently(key, RECENT) && HUB.travelUm(key) < 100) return 1f;
+		return HUB.depth(key);
+	}
+
+	/** 0..1 for any binding. */
+	public static float value(KeyMapping binding, ResponseCurve curve) {
+		return curve.apply(travel(binding, keyOf(binding)));
+	}
+
+	/** Jump and sneak are on/off by nature; a key of their own presses them at an ordinary key's depth. */
+	private static boolean heldOwnKey(Role role, boolean before) {
+		return hasOwnKey(role) && HUB.travelUm(keyOf(role)) >= (before ? KeySynth.RELEASE_UM : KeySynth.PRESS_UM);
 	}
 
 	/** Climb or descend speed while flying, relative to vanilla. */
 	public static float flightFactor() {
-		if (!active) return 1f;
-		Options keys = Minecraft.getInstance().options;
-		return Math.max(0.05f, value(keys.keyJump.isDown() ? keys.keyJump : keys.keyShift, HUB.config().flight));
+		return active ? Math.max(0.05f, HUB.config().flight.apply(travel(jumping ? Role.UP : Role.DOWN))) : 1f;
 	}
 
 	/** Creeping should not turn into a sprint by itself. */
@@ -157,11 +194,15 @@ public final class AnalogMovement {
 		return right;
 	}
 
-	/** Keys the game needs, for keyboards that have to be read key by key. */
+	/** Keys the game needs most, for keyboards that have to be read key by key. */
 	static int[] usedKeys() {
-		Options o = Minecraft.getInstance().options;
-		if (o == null) return new int[0];
-		return Arrays.stream(new KeyMapping[] {o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump, o.keyShift})
+		if (Minecraft.getInstance().options == null) return new int[0];
+		return Arrays.stream(Role.values()).filter(r -> HUB.config().keys.get(r).analog)
 				.mapToInt(AnalogMovement::keyOf).filter(k -> k > 0 && k < 256).toArray();
+	}
+
+	/** Keys that work as analog keys only while the player is being steered, so their usual function has to rest. */
+	static int[] ownKeys() {
+		return Arrays.stream(Role.values()).filter(AnalogMovement::hasOwnKey).mapToInt(AnalogMovement::keyOf).toArray();
 	}
 }

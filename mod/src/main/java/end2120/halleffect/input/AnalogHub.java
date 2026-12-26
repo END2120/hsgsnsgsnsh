@@ -1,7 +1,10 @@
 package end2120.halleffect.input;
 
 import end2120.halleffect.HallEffect;
+import com.mojang.blaze3d.platform.InputConstants;
 import end2120.halleffect.source.AnalogSource;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -10,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.IntStream;
 
 /** Holds the latest values and knows which sensor belongs to which key. */
 public final class AnalogHub {
@@ -40,6 +44,11 @@ public final class AnalogHub {
 	private final boolean[] confirmed = new boolean[KEYS];
 	private int guessKey;
 	private int guessChannel = -1;
+	/** Keys other mods have reserved, by mod id. */
+	private final Map<String, int[]> claims = new ConcurrentHashMap<>();
+	/** Keys that are analog keys and nothing else right now. */
+	private volatile boolean[] taken = new boolean[KEYS];
+	private volatile int[] watching = {};
 	private final Set<String> keepers = ConcurrentHashMap.newKeySet();
 	private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 	private AnalogSource source;
@@ -86,7 +95,8 @@ public final class AnalogHub {
 		updatedAt = 0;
 		device = new Device(name, strokes.clone(), keymap.clone(), channelOf, grabbed);
 		setStatus(Status.CONNECTED, name);
-		source.watch(watchList());
+		watching = watchList();
+		source.watch(watching);
 	}
 
 	public void update(int[] values) {
@@ -96,7 +106,9 @@ public final class AnalogHub {
 			if (values[i] >= PRESSED_UM && (i >= before.length || before[i] < PRESSED_UM)) pushedAt[i] = now;
 		}
 		travel = values.clone();
+		boolean resumed = now - updatedAt > STALE_NANOS;
 		updatedAt = now;
+		KeySynth.sample(this, resumed);
 		for (Runnable r : listeners) {
 			try {
 				r.run();
@@ -183,6 +195,52 @@ public final class AnalogHub {
 		}
 		long now = System.nanoTime();
 		for (int key = 0; key < KEYS; key++) if (travelUm(key) > 100) lastActive[key] = now;
+		reserve();
+		int[] watch = watchList();
+		if (device != null && !Arrays.equals(watch, watching)) {
+			watching = watch;
+			source.watch(watch);
+		}
+	}
+
+	/**
+	 * Works out which keys must not act as ordinary keys at the moment. Never while a screen is open or the keyboard
+	 * is silent: then every key is just a key.
+	 */
+	private void reserve() {
+		Minecraft mc = Minecraft.getInstance();
+		boolean[] now = new boolean[KEYS];
+		if (isLive() && mc.gui.screen() == null) {
+			for (int[] keys : claims.values()) for (int key : keys) now[key] = hasKey(key);
+			if (AnalogMovement.canSteer(mc)) for (int key : AnalogMovement.ownKeys()) if (key > 0) now[key] = hasKey(key);
+		}
+		boolean[] before = taken;
+		taken = now;
+		for (int key = 1; key < KEYS; key++) {
+			// Let go of whatever it was holding down.
+			if (now[key] && !before[key]) KeyMapping.set(InputConstants.Type.KEYBOARD.getOrCreate(key), false);
+		}
+	}
+
+	/** Is this key in use as an analog key, with its ordinary function suspended? */
+	public boolean isTaken(int key) {
+		return key > 0 && key < KEYS && taken[key];
+	}
+
+	public boolean hasClaims() {
+		return !claims.isEmpty();
+	}
+
+	public void claim(String owner, int... keys) {
+		int[] valid = Arrays.stream(keys).filter(k -> k > 0 && k < KEYS).distinct().toArray();
+		if (valid.length == 0) claims.remove(owner);
+		else claims.put(owner, valid);
+	}
+
+	/** Who reserved this key, or null. */
+	public String claimant(int key) {
+		for (Map.Entry<String, int[]> e : claims.entrySet()) for (int k : e.getValue()) if (k == key) return e.getKey();
+		return null;
 	}
 
 	public void keepReading(String owner, boolean keep) {
@@ -230,7 +288,6 @@ public final class AnalogHub {
 		device = new Device(d.name, d.strokes, d.reported, next, d.grabbed);
 		config.learned.computeIfAbsent(learnKey(d.name, d.strokes.length), k -> new LinkedHashMap<>()).put(key, down);
 		config.save();
-		source.watch(watchList());
 		HallEffect.LOG.info("Learnt that key {} is sensor {}", key, down);
 	}
 
@@ -252,6 +309,6 @@ public final class AnalogHub {
 
 	private int[] watchList() {
 		Device d = device;
-		return d == null ? new int[0] : Arrays.stream(AnalogMovement.usedKeys()).map(k -> d.channelOf[k]).filter(c -> c >= 0).distinct().toArray();
+		return d == null ? new int[0] : IntStream.concat(Arrays.stream(AnalogMovement.usedKeys()), claims.values().stream().flatMapToInt(Arrays::stream)).map(k -> d.channelOf[k]).filter(c -> c >= 0).distinct().toArray();
 	}
 }

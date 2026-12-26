@@ -12,6 +12,7 @@ public final class SayoKeyboard implements Closeable {
 	private static final int[] PULSAR_PRODUCTS = {0x2404, 0x2502, 0x2504, 0x2506, 0x2507, 0xF003};
 	private static final int MAX_KEYS = 160;
 	private static final int REPLY_TIMEOUT_MS = 60;
+	private static final int OTHERS_PER_POLL = 8;
 
 	private final HidIo io;
 	private final int reportId;
@@ -23,6 +24,7 @@ public final class SayoKeyboard implements Closeable {
 	private int[] keymap = {};
 	private int[] watched = {};
 	private int lastStatus;
+	private int next;
 
 	private SayoKeyboard(HidIo io, int reportId) {
 		this.io = io;
@@ -116,7 +118,7 @@ public final class SayoKeyboard implements Closeable {
 		keymap = Keymap.decode(records);
 	}
 
-	/** Without the all-keys command each key costs one request, so only the ones in use are read. */
+	/** Without the all-keys command each key costs one request: these are read every time, the others in turn. */
 	public void watch(int[] channelsToRead) {
 		watched = channelsToRead.clone();
 	}
@@ -124,13 +126,11 @@ public final class SayoKeyboard implements Closeable {
 	/** Fills out with the travel of every key in micrometres. Returns false when the keyboard stayed silent. */
 	public boolean poll(int[] out) throws IOException {
 		if (perKey) {
-			boolean any = watched.length == 0;
-			for (int channel : watched) {
-				if (channel < 0 || channel >= channels) continue;
-				byte[] d = ask(SayoProtocol.request(reportId, SayoProtocol.CMD_ANALOG_KEY, channel), SayoProtocol.CMD_ANALOG_KEY, channel);
-				if (d == null || d.length < 4) continue;
-				out[channel] = SayoProtocol.u16(d, 2);
-				any = true;
+			boolean any = false;
+			for (int channel : watched) any |= pollOne(channel, out);
+			for (int i = 0; i < OTHERS_PER_POLL; i++) {
+				any |= pollOne(next, out);
+				next = (next + 1) % channels;
 			}
 			return any;
 		}
@@ -138,6 +138,14 @@ public final class SayoKeyboard implements Closeable {
 		if (d == null) return false;
 		int n = Math.min(out.length, d.length / 2);
 		for (int i = 0; i < n; i++) out[i] = SayoProtocol.u16(d, i * 2);
+		return true;
+	}
+
+	private boolean pollOne(int channel, int[] out) throws IOException {
+		if (channel < 0 || channel >= channels) return false;
+		byte[] d = ask(SayoProtocol.request(reportId, SayoProtocol.CMD_ANALOG_KEY, channel), SayoProtocol.CMD_ANALOG_KEY, channel);
+		if (d == null || d.length < 4) return false;
+		out[channel] = SayoProtocol.u16(d, 2);
 		return true;
 	}
 
