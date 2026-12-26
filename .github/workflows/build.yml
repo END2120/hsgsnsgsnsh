@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v6
-        with: { gradle-version: 9.9.4 }
+        with: { gradle-version: 9.9.4, cache-read-only: false }
       - name: Test the shared code
         run: |
           mkdir -p /tmp/common && javac -d /tmp/common $(find common -name '*.java')
@@ -25,7 +25,8 @@ jobs:
           java -cp /tmp/common end2120.halleffect.proto.BridgeTest
       - name: Build the mod
         working-directory: mod
-        run: gradle build --no-daemon
+        # Maven Central sometimes answers 429 to shared runners.
+        run: for i in 1 2 3 4; do gradle build --no-daemon && exit 0; sleep 45; done; exit 1
       - name: Install a software renderer
         run: sudo apt-get update -q && sudo apt-get install -yq xvfb libopenal1 libegl1 libgl1-mesa-dri mesa-vulkan-drivers libudev1 >/dev/null
       - name: Play the game through the bridge
@@ -34,7 +35,7 @@ jobs:
           SDL_VIDEO_FORCE_EGL: 1
           ALSOFT_DRIVERS: 'null'
           JAVA_TOOL_OPTIONS: -Dhall_effect.source=bridge -Dhall_effect.port=47399
-        run: timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
+        run: timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon --offline
       - name: Keep the screenshots
         if: always()
         run: mkdir -p out/bridge && cp -r mod/build/run/clientGameTest/{screenshots,logs,crash-reports} out/bridge/ 2>/dev/null || true
@@ -56,7 +57,7 @@ jobs:
           SDL_VIDEO_FORCE_EGL: 1
           ALSOFT_DRIVERS: 'null'
           JAVA_TOOL_OPTIONS: -Dhall_effect.source=sdl -Dhall_effect.control=/tmp/travel
-        run: rm -rf build/run && timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
+        run: rm -rf build/run && timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon --offline
       - name: Collect
         if: always()
         run: |
@@ -73,7 +74,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v6
-        with: { gradle-version: 8.11.1 }
+        with: { gradle-version: 8.11.1, cache-read-only: false }
       - name: Build the app
         working-directory: bridge
         env: { BUILD_NUMBER: '${{ github.run_number }}' }

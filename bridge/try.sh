@@ -20,7 +20,7 @@ adb forward tcp:47320 tcp:47320
 python3 - <<'P' &
 import socket,time
 s=socket.create_connection(('127.0.0.1',47320)); s.sendall(b'HELLO 1 0123456789abcdef0123456789abcdef Test\nACTIVE 1\n'); s.settimeout(2)
-end=time.time()+25; b=b''
+end=time.time()+30; b=b''
 while time.time()<end:
     try: d=s.recv(4096)
     except socket.timeout: continue
@@ -29,11 +29,12 @@ while time.time()<end:
 print('CLIENT SAW',sorted(set(b.decode().split('\n'))))
 P
 sleep 2; shot 3-request
-tap 許可; shot 4-allowed
+sleep 6; tap 許可; shot 4-allowed
 adb shell input swipe 500 1800 500 500 300; shot 5-lower
 adb shell cmd statusbar expand-notifications; shot 6-notification; adb shell cmd statusbar collapse
 wait
-adb logcat -d | grep -E "HallEffectBridge|AndroidRuntime|$PKG" | tail -60 > "$OUT/logcat.txt"
+adb logcat -d | grep -E "HallEffectBridge|AndroidRuntime" | tail -60 > "$OUT/logcat.txt"
+tap 停止; shot 7-stopped
 adb root; sleep 4; adb wait-for-device
 adb shell 'ls -lZ /dev/uhid /dev/hidraw*; zcat /proc/config.gz | grep -E "UHID|HIDRAW"' > "$OUT/kernel.txt" 2>&1
 adb push /tmp/test.zip /data/local/tmp/test.zip

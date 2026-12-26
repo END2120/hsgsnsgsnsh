@@ -25,6 +25,8 @@ import end2120.halleffect.proto.Wire;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Keeps the bridge running while a game is in front. */
 public final class BridgeService extends Service implements BridgeServer.Host {
@@ -40,6 +42,8 @@ public final class BridgeService extends Service implements BridgeServer.Host {
 		}
 	}
 
+	/** Android forbids touching sockets on the main thread, closing and answering included. */
+	private final ExecutorService network = Executors.newSingleThreadExecutor();
 	private final Handler main = new Handler(Looper.getMainLooper());
 	private final Map<String, String> requests = new LinkedHashMap<>();
 	private Prefs prefs;
@@ -115,8 +119,7 @@ public final class BridgeService extends Service implements BridgeServer.Host {
 
 	void restart() {
 		if (server == null) return;
-		server.stop();
-		server = null;
+		stopServer();
 		state = BridgeServer.State.WAITING;
 		keyboard = "";
 		clients = 0;
@@ -125,8 +128,7 @@ public final class BridgeService extends Service implements BridgeServer.Host {
 	}
 
 	private void shutDown() {
-		if (server != null) server.stop();
-		server = null;
+		stopServer();
 		stopForeground(STOP_FOREGROUND_REMOVE);
 		stopSelf();
 		onChange.run();
@@ -134,9 +136,15 @@ public final class BridgeService extends Service implements BridgeServer.Host {
 
 	@Override
 	public void onDestroy() {
-		if (server != null) server.stop();
-		server = null;
+		stopServer();
+		network.shutdown();
 		notifications.cancel(REQUEST);
+	}
+
+	private void stopServer() {
+		BridgeServer s = server;
+		server = null;
+		if (s != null) network.execute(s::stop);
 	}
 
 	// ---- from the server's threads
@@ -174,12 +182,14 @@ public final class BridgeService extends Service implements BridgeServer.Host {
 		prefs.setVerdict(clientId, allow);
 		requests.remove(clientId);
 		notifications.cancel(REQUEST);
-		if (server != null) server.answer(clientId, allow);
+		BridgeServer s = server;
+		if (s != null) network.execute(() -> s.answer(clientId, allow));
 		onChange.run();
 	}
 
 	void forgetClients() {
-		for (String id : prefs.clients().keySet()) if (server != null) server.revoke(id);
+		BridgeServer s = server;
+		if (s != null) for (String id : prefs.clients().keySet()) network.execute(() -> s.revoke(id));
 		prefs.forgetClients();
 		onChange.run();
 	}

@@ -21,7 +21,7 @@
 	<string name="via_usb">USBで読み取り</string>
 	<string name="game_connected">ゲームと接続中</string>
 	<string name="game_missing">ゲームは未接続</string>
-	<string name="request_title">Minecraftからの接続（コード %1$s）</string>
+	<string name="request_title">コード %1$s：Minecraftからの接続</string>
 	<string name="request_text">ゲーム内の設定画面と同じコードなら許可してください</string>
 	<string name="section_test">キーの確認</string>
 	<string name="section_test_help">押し込んだ深さ（mm）がここに出れば、読み取れています。</string>
