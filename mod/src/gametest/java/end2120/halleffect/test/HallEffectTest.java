@@ -114,7 +114,7 @@ public final class HallEffectTest implements FabricClientGameTest {
 		close("back", speed(S, 4000), WALK, 0.006);
 		close("sideways", speed(A, 2000), WALK * 0.5, 0.006);
 		close("half diagonal", speed(W, 2000, D, 2000), WALK * 0.51, 0.008);
-		close("full diagonal", speed(W, 3500, D, 4000), WALK * 1.02, 0.01);
+		close("full diagonal", speed(W, 3200, D, 4000), WALK * 1.02, 0.01);
 		close("opposite keys cancel", speed(W, 2000, S, 2000), 0, 0.001);
 		speed();
 	}
