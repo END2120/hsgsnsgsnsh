@@ -245,7 +245,8 @@ public final class HallEffectTest implements FabricClientGameTest {
 				mc.options.languageCode = language;
 				mc.getLanguageManager().setSelected(language);
 			});
-			ctx.computeOnClient(mc -> mc.reloadResourcePacks()).join();
+			ctx.runOnClient(mc -> mc.reloadResourcePacks());
+			ctx.waitTicks(2);
 			ctx.waitFor(mc -> mc.gui.overlay() == null, 1200);
 			for (SettingsScreen.Tab tab : SettingsScreen.Tab.values()) {
 				ctx.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).show(tab));

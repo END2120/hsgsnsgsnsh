@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="app_name">Hall Effect Bridge</string>
+	<string name="start">開始</string>
+	<string name="stop">停止</string>
+	<string name="allow">許可</string>
+	<string name="deny">拒否</string>
+	<string name="channel_running">動作中の表示</string>
+	<string name="channel_request">接続の許可</string>
+	<string name="state_stopped">停止中</string>
+	<string name="state_waiting">ゲームを待っています</string>
+	<string name="state_no_keyboard">キーボードが見つかりません</string>
+	<string name="state_no_access">キーボードを読み取れません</string>
+	<string name="port_taken">ほかのアプリがポートを使用中です</string>
+	<string name="hint_stopped">「開始」を押してからZalith Launcherで遊んでください</string>
+	<string name="hint_waiting">Hall Effect入りのMinecraftを起動してください</string>
+	<string name="hint_no_keyboard">PCMK 3 HEをUSBケーブルでつないでください</string>
+	<string name="hint_root">KernelSUなどの管理アプリで、このアプリにroot権限を許可してください</string>
+	<string name="hint_no_access">USBの確認が出たら許可してください。rootで使う場合は、KernelSUなどでこのアプリを許可してください</string>
+	<string name="via_root">rootで読み取り</string>
+	<string name="via_usb">USBで読み取り</string>
+	<string name="game_connected">ゲームと接続中</string>
+	<string name="game_missing">ゲームは未接続</string>
+	<string name="request_title">Minecraftからの接続（コード %1$s）</string>
+	<string name="request_text">ゲーム内の設定画面と同じコードなら許可してください</string>
+	<string name="section_test">キーの確認</string>
+	<string name="section_test_help">押し込んだ深さ（mm）がここに出れば、読み取れています。</string>
+	<string name="section_method">読み取り方法</string>
+	<string name="method_auto">自動</string>
+	<string name="method_root">root</string>
+	<string name="method_usb">USB</string>
+	<string name="method_auto_help">rootが使えればroot、使えなければUSBで読み取ります。</string>
+	<string name="method_root_help">おすすめです。キーボードを普段どおり使いながら読み取れます。</string>
+	<string name="method_usb_help">rootは不要です。プレイ中だけキーボードをこのアプリが預かり、キー操作はMODがゲームに伝えます。</string>
+	<string name="section_clients">接続の許可</string>
+	<string name="clients">許可 %1$d件、拒否 %2$d件</string>
+	<string name="forget">すべて取り消す</string>
+	<string name="battery">バッテリー最適化から外す</string>
+</resources>

@@ -34,7 +34,7 @@ jobs:
           SDL_VIDEO_FORCE_EGL: 1
           ALSOFT_DRIVERS: 'null'
           JAVA_TOOL_OPTIONS: -Dhall_effect.source=bridge -Dhall_effect.port=47399
-        run: timeout 900 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
+        run: timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
       - name: Keep the screenshots
         if: always()
         run: mkdir -p out/bridge && cp -r mod/build/run/clientGameTest/{screenshots,logs,crash-reports} out/bridge/ 2>/dev/null || true
@@ -56,7 +56,7 @@ jobs:
           SDL_VIDEO_FORCE_EGL: 1
           ALSOFT_DRIVERS: 'null'
           JAVA_TOOL_OPTIONS: -Dhall_effect.source=sdl -Dhall_effect.control=/tmp/travel
-        run: rm -rf build/run && timeout 900 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
+        run: rm -rf build/run && timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
       - name: Collect
         if: always()
         run: |
@@ -66,9 +66,45 @@ jobs:
         if: always()
         with: { name: mod, path: out }
 
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: 8.11.1 }
+      - name: Build the app
+        working-directory: bridge
+        env: { BUILD_NUMBER: '${{ github.run_number }}' }
+        run: gradle assembleRelease assembleDebug --no-daemon
+      - name: Dex the virtual keyboard
+        run: |
+          mkdir -p /tmp/t out && javac --release 17 -d /tmp/t $(find common/src/end2120/halleffect/proto common/bridge -name '*.java') common/test/end2120/halleffect/proto/{FakeKeyboard,UhidKeyboard,PipeCheck}.java
+          D8=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/d8
+          $D8 --min-api 29 --output /tmp/test.zip $(find /tmp/t -name '*.class')
+          cp bridge/app/build/outputs/apk/release/*.apk bridge/app/build/outputs/apk/debug/*.apk out/
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Try the app on Android
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash bridge/try.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: bridge, path: out }
+
   # This branch is how finished files get out of the build; it only ever holds the last run.
   publish:
-    needs: [mod]
+    needs: [mod, bridge]
     if: always()
     runs-on: ubuntu-latest
     steps:
