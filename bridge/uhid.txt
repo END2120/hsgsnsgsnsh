@@ -1,0 +1,2 @@
+virtual keyboard created
+crw------- 1 root root 510,   0 2026-12-26 11:39 /dev/hidraw0

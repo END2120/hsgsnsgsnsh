@@ -1,0 +1,2 @@
+PIPE OK: Pulsar PCMK 3 HE TKL, 87 keys, W is sensor 35 at 2222 um, 2.19 ms per reading
+keyboard gone: java.io.InterruptedIOException: read interrupted

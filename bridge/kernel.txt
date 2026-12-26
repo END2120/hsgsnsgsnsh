@@ -1,0 +1,4 @@
+ls: /dev/hidraw*: No such file or directory
+crw-rw---- 1 uhid uhid u:object_r:uhid_device:s0  10, 239 2026-12-26 11:37 /dev/uhid
+CONFIG_HIDRAW=y
+CONFIG_UHID=y
