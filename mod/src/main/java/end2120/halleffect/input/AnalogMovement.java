@@ -31,6 +31,8 @@ public final class AnalogMovement {
 	private static boolean rising;
 	private static boolean sinking;
 	private static boolean jumping;
+	/** Whether the last travel() came from a plain key press. Those must not count as pressed deeply. */
+	private static boolean onOff;
 
 	private AnalogMovement() {
 	}
@@ -47,6 +49,7 @@ public final class AnalogMovement {
 		boolean boat = player.getControlledVehicle() instanceof AbstractBoat;
 		ResponseCurve curve = boat ? config.boat : config.movement;
 		float ahead = travel(Role.FORWARD);
+		boolean deepPossible = !onOff;
 		float behind = travel(Role.BACK);
 		float leftwards = travel(Role.LEFT);
 		float rightwards = travel(Role.RIGHT);
@@ -68,7 +71,7 @@ public final class AnalogMovement {
 		boolean moving = vector != Vec2.ZERO;
 		float depth = curve.normalize(ahead);
 		boolean wasSprinting = sprinting;
-		sprinting = config.depthSprint && !boat && y > 0f
+		sprinting = config.depthSprint && deepPossible && !boat && y > 0f
 				&& depth >= config.sprintAt - (sprinting ? HYSTERESIS : 0f);
 		if (wasSprinting && !sprinting && !old.sprint()) player.setSprinting(false);
 
@@ -132,18 +135,28 @@ public final class AnalogMovement {
 	private static float travel(Role role) {
 		KeyMapping binding = role.binding(Minecraft.getInstance().options);
 		Role.Choice c = HUB.config().keys.get(role);
-		if (!c.analog) return binding.isDown() ? 1f : 0f;
-		if (c.key > 0) return binding.isDown() ? 1f : HUB.depth(c.key);
+		if (!c.analog) return plain(binding);
+		if (c.key > 0) return binding.isDown() ? plain(binding) : depth(c.key);
 		int key = keyOf(role);
-		return key < 0 ? binding.isDown() ? 1f : 0f : travel(binding, key);
+		return key < 0 ? plain(binding) : travel(binding, key);
+	}
+
+	private static float plain(KeyMapping binding) {
+		onOff = true;
+		return binding.isDown() ? 1f : 0f;
+	}
+
+	private static float depth(int key) {
+		onOff = false;
+		return HUB.depth(key);
 	}
 
 	/** Falls back to on/off when the key has no sensor or something else is pressing it. */
 	private static float travel(KeyMapping binding, int key) {
-		if (!HUB.hasKey(key) || !HUB.isLive()) return binding.isDown() ? 1f : 0f;
+		if (!HUB.hasKey(key) || !HUB.isLive()) return plain(binding);
 		// Down although its sensor has been still: a second keyboard, or a launcher's touch button.
-		if (binding.isDown() && !HUB.movedRecently(key, RECENT) && HUB.travelUm(key) < 100) return 1f;
-		return HUB.depth(key);
+		if (binding.isDown() && !HUB.movedRecently(key, RECENT) && HUB.travelUm(key) < 100) return plain(binding);
+		return depth(key);
 	}
 
 	/** 0..1 for any binding. */
