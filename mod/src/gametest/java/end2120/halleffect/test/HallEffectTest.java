@@ -189,6 +189,7 @@ public final class HallEffectTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 		double half = climb();
 		ctx.getInput().releaseKey(o -> o.keyJump);
+		press(SPACE, 0);
 		speed();
 		close("half climb", half / full, 0.5, 0.05);
 		world.getServer().runCommand("gamemode survival @a");
@@ -262,7 +263,6 @@ public final class HallEffectTest implements FabricClientGameTest {
 		grabbed = true;
 		BridgeServer server = startBridge();
 		ctx.waitFor(mc -> AnalogHub.INSTANCE.isGrabbed() && AnalogHub.INSTANCE.isLive(), 400);
-		trace();
 		close("walking on USB", speed(W, 2000), WALK * 0.5, 0.006);
 		speed();
 		double floor = position().y;
@@ -282,26 +282,6 @@ public final class HallEffectTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		speed();
 		return server;
-	}
-
-	private void trace() {
-		press(W, 2000);
-		waitForTravel();
-		double[] last = {position().x, position().z};
-		StringBuilder b = new StringBuilder("trace");
-		for (int i = 0; i < 50; i++) {
-			ctx.waitTick();
-			String line = ctx.computeOnClient(mc -> {
-				double d = Math.hypot(mc.player.getX() - last[0], mc.player.getZ() - last[1]);
-				last[0] = mc.player.getX();
-				last[1] = mc.player.getZ();
-				return String.format(" [%.3f v%.2f um%d %s%s%s%s%s t%d]", d, HallEffectApi.movement().length(), HallEffectApi.travelMicrometres(W),
-						HallEffectApi.isConnected() ? "L" : "-", HallEffectApi.isMovementActive() ? "A" : "-", mc.player.onGround() ? "G" : "-",
-						mc.player.horizontalCollision ? "C" : "-", mc.player.isShiftKeyDown() ? "S" : "-", System.nanoTime() / 1000000 % 100000);
-			});
-			b.append(line);
-		}
-		say(b.toString());
 	}
 
 	private void screens() {
