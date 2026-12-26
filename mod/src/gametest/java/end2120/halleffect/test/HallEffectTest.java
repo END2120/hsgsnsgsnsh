@@ -291,14 +291,15 @@ public final class HallEffectTest implements FabricClientGameTest {
 		StringBuilder b = new StringBuilder("trace");
 		for (int i = 0; i < 50; i++) {
 			ctx.waitTick();
-			b.append(ctx.computeOnClient(mc -> {
+			String line = ctx.computeOnClient(mc -> {
 				double d = Math.hypot(mc.player.getX() - last[0], mc.player.getZ() - last[1]);
 				last[0] = mc.player.getX();
 				last[1] = mc.player.getZ();
 				return String.format(" [%.3f v%.2f um%d %s%s%s%s%s t%d]", d, HallEffectApi.movement().length(), HallEffectApi.travelMicrometres(W),
 						HallEffectApi.isConnected() ? "L" : "-", HallEffectApi.isMovementActive() ? "A" : "-", mc.player.onGround() ? "G" : "-",
 						mc.player.horizontalCollision ? "C" : "-", mc.player.isShiftKeyDown() ? "S" : "-", System.nanoTime() / 1000000 % 100000);
-			}));
+			});
+			b.append(line);
 		}
 		say(b.toString());
 	}
