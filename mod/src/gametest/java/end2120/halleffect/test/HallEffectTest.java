@@ -72,6 +72,8 @@ public final class HallEffectTest implements FabricClientGameTest {
 				boat(world);
 				learning();
 				screens();
+				world.getServer().runCommand("execute as @p at @s run tp @s ~100 ~ ~"); // off the ice
+				ctx.waitTicks(20);
 				server = withoutSystemKeys(server);
 			}
 		}
@@ -253,6 +255,7 @@ public final class HallEffectTest implements FabricClientGameTest {
 
 	/** USB mode on Android: the game gets no key events, so the mod has to press the keys. */
 	private BridgeServer withoutSystemKeys(BridgeServer old) {
+		AnalogHub.INSTANCE.config().movement = new ResponseCurve();
 		speed();
 		old.stop();
 		ctx.waitFor(mc -> AnalogHub.INSTANCE.status() != AnalogHub.Status.CONNECTED);
