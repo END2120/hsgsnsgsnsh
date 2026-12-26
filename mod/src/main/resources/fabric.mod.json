@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "hall_effect",
+	"version": "${version}",
+	"name": "Hall Effect",
+	"description": "Analog movement for magnetic (Hall effect) keyboards. The further you press, the faster you go. Works with the Pulsar PCMK 3 HE.\n\n磁気スイッチキーボードの押し込み具合で移動速度を変えられるようにします。Pulsar PCMK 3 HE対応。",
+	"authors": ["END2120"],
+	"contact": { "sources": "https://github.com/END2120/hsgsnsgsnsh/tree/hall-effect" },
+	"license": "All Rights Reserved",
+	"icon": "assets/hall_effect/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["end2120.halleffect.HallEffect"],
+		"modmenu": ["end2120.halleffect.client.ModMenuEntry"]
+	},
+	"mixins": ["hall_effect.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": { "modmenu": "*" }
+}

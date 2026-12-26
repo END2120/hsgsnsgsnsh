@@ -1,0 +1,308 @@
+package end2120.halleffect.test;
+
+import end2120.halleffect.api.HallEffectApi;
+import end2120.halleffect.bridge.BridgeServer;
+import end2120.halleffect.bridge.KeyboardProvider;
+import end2120.halleffect.client.SettingsScreen;
+import end2120.halleffect.curve.ResponseCurve;
+import end2120.halleffect.input.AnalogHub;
+import end2120.halleffect.input.Config;
+import end2120.halleffect.proto.FakeKeyboard;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.phys.Vec3;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.IntToDoubleFunction;
+
+/** Plays the real game with a virtual PCMK 3 HE and measures how fast the player moves. */
+public final class HallEffectTest implements FabricClientGameTest {
+	private static final int W = 0x1A;
+	private static final int A = 0x04;
+	private static final int S = 0x16;
+	private static final int D = 0x07;
+	private static final int SPACE = 0x2C;
+	private static final int G = 0x0A;
+	private static final double WALK = 0.2158;
+	private static final double SPRINT = 0.2806;
+
+	private final boolean usb = "sdl".equals(System.getProperty("hall_effect.source"));
+	private final Map<Integer, Integer> held = new TreeMap<>();
+	private final FakeKeyboard fake = new FakeKeyboard(0x22);
+	private ClientGameTestContext ctx;
+	private String asked;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		ctx = context;
+		BridgeServer server = usb ? null : startBridge();
+		if (server != null) {
+			ctx.waitFor(mc -> AnalogHub.INSTANCE.status() == AnalogHub.Status.WAITING_FOR_APPROVAL);
+			ctx.setScreen(() -> new SettingsScreen(null));
+			ctx.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).show(SettingsScreen.Tab.OTHER));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("0-waiting");
+			server.answer(asked, true);
+		}
+		ctx.waitFor(mc -> AnalogHub.INSTANCE.status() == AnalogHub.Status.CONNECTED, 600);
+		say("connected to " + HallEffectApi.deviceName() + ", " + AnalogHub.INSTANCE.mappedKeys() + " keys");
+		check(HallEffectApi.deviceName().contains("PCMK 3 HE TKL"), "name");
+		check(AnalogHub.INSTANCE.mappedKeys() == (usb ? 87 : 86), "key layout read from the keyboard");
+		ctx.setScreen(() -> null);
+
+		try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+			world.getServer().runCommand("gamemode survival @a");
+			world.getServer().runCommand("effect give @a minecraft:saturation infinite 1 true");
+			world.getServer().runCommand("effect give @a minecraft:resistance infinite 4 true");
+			ctx.waitTicks(20);
+			ctx.getInput().lookAt(0f, 0f);
+			walking();
+			if (!usb) {
+				options();
+				flying(world);
+				boat(world);
+				learning();
+				screens();
+			}
+		}
+		if (server != null) server.stop();
+		say("ALL PASSED");
+	}
+
+	private BridgeServer startBridge() {
+		fake.secret = G;
+		KeyboardProvider provider = () -> new KeyboardProvider.Link(fake, 0x22, "Pulsar PCMK 3 HE TKL", false);
+		try {
+			BridgeServer server = new BridgeServer(Integer.getInteger("hall_effect.port"), provider, new BridgeServer.Host() {
+				@Override
+				public BridgeServer.Verdict check(String clientId) {
+					return clientId.equals(asked) ? BridgeServer.Verdict.ALLOW : BridgeServer.Verdict.ASK;
+				}
+
+				@Override
+				public void ask(String clientId, String code) {
+					asked = clientId;
+				}
+
+				@Override
+				public void onState(BridgeServer.State state, String keyboard, int clients) {
+				}
+			});
+			server.start();
+			return server;
+		} catch (IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private void walking() {
+		// Default dead zones are 8% and 92% of 4 mm: 2.00 mm is exactly half way.
+		close("resting fingers do nothing", speed(W, 300), 0, 0.001);
+		close("quarter", speed(W, 1160), WALK * 0.25, 0.006);
+		close("half", speed(W, 2000), WALK * 0.5, 0.006);
+		ctx.takeScreenshot("1-hud-half");
+		close("three quarters", speed(W, 2840), WALK * 0.75, 0.006);
+		close("bottomed out sprints", speed(W, 4000), SPRINT, 0.01);
+		ctx.takeScreenshot("2-hud-sprint");
+		close("easing off walks again", speed(W, 2840), WALK * 0.75, 0.006);
+		close("back", speed(S, 4000), WALK, 0.006);
+		close("sideways", speed(A, 2000), WALK * 0.5, 0.006);
+		close("half diagonal", speed(W, 2000, D, 2000), WALK * 0.51, 0.008);
+		close("full diagonal", speed(W, 3500, D, 4000), WALK * 1.02, 0.01);
+		close("opposite keys cancel", speed(W, 2000, S, 2000), 0, 0.001);
+		speed();
+	}
+
+	private void options() {
+		Config c = AnalogHub.INSTANCE.config();
+		c.depthSprint = false;
+		close("no depth sprint", speed(W, 4000), WALK, 0.006);
+		c.movement.shape = ResponseCurve.Shape.SLOW_START;
+		close("slow start curve", speed(W, 2000), WALK * c.movement.bend(0.5f), 0.006);
+		c.movement.shape = ResponseCurve.Shape.LINEAR;
+		c.lightSneak = true;
+		speed(W, 700);
+		check(ctx.computeOnClient(mc -> mc.player.isShiftKeyDown()), "light press sneaks");
+		speed(W, 2000);
+		check(!ctx.computeOnClient(mc -> mc.player.isShiftKeyDown()), "deeper press does not");
+		c.lightSneak = false;
+		speed();
+		// A launcher's touch button or a second keyboard: key down, sensor still.
+		ctx.waitTicks(10);
+		ctx.getInput().holdKey(o -> o.keyUp);
+		close("other keyboards still work", speed(), WALK, 0.006);
+		ctx.getInput().releaseKey(o -> o.keyUp);
+		c.enabled = false;
+		close("switched off", speed(W, 2000), 0, 0.001);
+		c.enabled = true;
+		c.depthSprint = true;
+		speed();
+		IntToDoubleFunction shared = (IntToDoubleFunction) FabricLoader.getInstance().getObjectShare().get("hall_effect:depth");
+		press(W, 1000);
+		ctx.waitTicks(3);
+		close("object share", shared.applyAsDouble(W), 0.25, 0.01);
+		close("api", HallEffectApi.travelMicrometres(W), 1000, 20);
+		speed();
+	}
+
+	private void flying(TestSingleplayerContext world) {
+		world.getServer().runCommand("gamemode creative @a");
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> {
+			mc.player.getAbilities().flying = true;
+			mc.player.onUpdateAbilities();
+		});
+		press(SPACE, 4000);
+		ctx.getInput().holdKey(o -> o.keyJump);
+		ctx.waitTicks(10);
+		double full = climb();
+		press(SPACE, 2000);
+		ctx.waitTicks(10);
+		double half = climb();
+		ctx.getInput().releaseKey(o -> o.keyJump);
+		speed();
+		close("half climb", half / full, 0.5, 0.05);
+		world.getServer().runCommand("gamemode survival @a");
+		ctx.waitFor(mc -> mc.player.onGround(), 400);
+	}
+
+	private double climb() {
+		double from = position().y;
+		ctx.waitTicks(10);
+		return position().y - from;
+	}
+
+	private void boat(TestSingleplayerContext world) {
+		world.getServer().runCommand("execute at @p run fill ~-6 ~-1 ~-2 ~6 ~-1 ~200 minecraft:ice");
+		world.getServer().runCommand("execute at @p run summon minecraft:oak_boat ~ ~ ~");
+		world.getServer().runCommand("ride @p mount @e[type=minecraft:oak_boat,limit=1]");
+		ctx.waitFor(mc -> mc.player.getControlledVehicle() != null);
+		ctx.waitTicks(10);
+		press(W, 2000);
+		ctx.waitTicks(20);
+		double half = measure(5);
+		press(W, 4000);
+		ctx.waitTicks(1);
+		ctx.waitTicks(40);
+		double full = measure(5);
+		say(String.format("boat: half %.3f, full %.3f", half, full));
+		check(half > 0.01 && half < full * 0.75, "boat follows the key");
+		press(W, 0);
+		float before = ctx.computeOnClient(mc -> mc.player.getVehicle().getYRot());
+		press(D, 1160);
+		ctx.waitTicks(20);
+		float gentle = ctx.computeOnClient(mc -> mc.player.getVehicle().getYRot()) - before;
+		press(D, 4000);
+		ctx.waitTicks(20);
+		float hard = ctx.computeOnClient(mc -> mc.player.getVehicle().getYRot()) - before - gentle;
+		say(String.format("boat turn: gentle %.1f, hard %.1f", gentle, hard));
+		check(gentle > 1 && gentle < hard * 0.6, "boat steers by depth");
+		press(D, 0);
+		world.getServer().runCommand("ride @p dismount");
+		world.getServer().runCommand("kill @e[type=minecraft:oak_boat]");
+		ctx.waitTicks(10);
+	}
+
+	private void learning() {
+		check(!HallEffectApi.hasKey(G), "G is unknown at first");
+		for (int i = 0; i < 2; i++) {
+			press(G, 1500);
+			waitForTravel();
+			ctx.getInput().pressKey(G);
+			press(G, 0);
+			ctx.waitTicks(8);
+		}
+		check(HallEffectApi.hasKey(G), "G was learnt from two presses");
+		ctx.getInput().pressKey(0x0D);
+		ctx.waitTicks(2);
+		check(HallEffectApi.hasKey(G) && HallEffectApi.hasKey(W), "stray keys change nothing");
+	}
+
+	private void waitForTravel() {
+		// Real events arrive a moment after the sensor moves.
+		long end = System.nanoTime() + 60_000_000L;
+		while (System.nanoTime() < end) Thread.onSpinWait();
+	}
+
+	private void screens() {
+		press(W, 2600);
+		press(A, 1300);
+		Config c = AnalogHub.INSTANCE.config();
+		c.movement.shape = ResponseCurve.Shape.CUSTOM;
+		c.movement.setPoint(0, 0.1f);
+		c.movement.setPoint(1, 0.35f);
+		c.boat.shape = ResponseCurve.Shape.S_CURVE;
+		c.boat.minimum = 0.1f;
+		ctx.setScreen(() -> new SettingsScreen(null));
+		for (String language : new String[] {"ja_jp", "en_us"}) {
+			ctx.runOnClient(mc -> {
+				mc.options.languageCode = language;
+				mc.getLanguageManager().setSelected(language);
+			});
+			ctx.computeOnClient(mc -> mc.reloadResourcePacks()).join();
+			ctx.waitFor(mc -> mc.gui.overlay() == null, 1200);
+			for (SettingsScreen.Tab tab : SettingsScreen.Tab.values()) {
+				ctx.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).show(tab));
+				ctx.waitTicks(4);
+				ctx.takeScreenshot("3-" + language + "-" + tab.name().toLowerCase());
+			}
+		}
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(4);
+	}
+
+	// ---- helpers
+
+	private void press(int key, int um) {
+		held.put(key, um);
+		if (!usb) {
+			fake.press(key, um);
+			return;
+		}
+		StringBuilder b = new StringBuilder();
+		held.forEach((k, v) -> b.append(k).append('=').append(v).append('\n'));
+		try {
+			Files.writeString(Path.of(System.getProperty("hall_effect.control")), b);
+		} catch (IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** Blocks per tick once the player has settled. No arguments: let go of everything. */
+	private double speed(int... keysAndTravel) {
+		for (int key : new int[] {W, A, S, D}) press(key, 0);
+		for (int i = 0; i < keysAndTravel.length; i += 2) press(keysAndTravel[i], keysAndTravel[i + 1]);
+		ctx.waitTicks(25);
+		return measure(20);
+	}
+
+	private double measure(int ticks) {
+		Vec3 from = position();
+		ctx.waitTicks(ticks);
+		Vec3 to = position();
+		return Math.hypot(to.x - from.x, to.z - from.z) / ticks;
+	}
+
+	private Vec3 position() {
+		return ctx.computeOnClient(mc -> mc.player.position());
+	}
+
+	private static void close(String what, double got, double want, double tolerance) {
+		say(String.format("%-28s %.4f  (expected %.4f)", what, got, want));
+		check(Math.abs(got - want) <= tolerance, what + ": " + got + " instead of " + want);
+	}
+
+	private static void check(boolean ok, String what) {
+		if (!ok) throw new AssertionError(what);
+	}
+
+	private static void say(String s) {
+		System.out.println("[hall-effect-test] " + s);
+	}
+}

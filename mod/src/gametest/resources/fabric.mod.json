@@ -1,0 +1,9 @@
+{
+	"schemaVersion": 1,
+	"id": "hall_effect_test",
+	"version": "1.0.0",
+	"name": "Hall Effect tests",
+	"environment": "client",
+	"entrypoints": { "fabric-client-gametest": ["end2120.halleffect.test.HallEffectTest"] },
+	"depends": { "hall_effect": "*" }
+}
