@@ -1,0 +1,28 @@
+name: Hall Effect
+on: { push: { branches: [hall-effect] }, workflow_dispatch: {} }
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: 9.9.4 }
+      - run: gradle apiDump --no-daemon -q
+        working-directory: mod
+      - working-directory: mod
+        run: |
+          CP=$(cat cp.txt); tr ':' '\n' < cp.txt | sed 's#.*/##' | sort | head -150
+          s() { for c in "$@"; do echo "##C $c"; javap -p -cp "$CP" "$c" || true; done; }
+          m() { echo "##M $1 $2"; javap -p -c -cp "$CP" "$1" | awk -v n=" $2(" 'BEGIN{p=0} /^  [a-z].*[;{]$/{p=index($0,n)>0} p' | sed -E 's/^ +[0-9]+: //' ; }
+          s net.minecraft.client.player.ClientInput net.minecraft.client.player.KeyboardInput net.minecraft.world.entity.player.Input net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' com.mojang.blaze3d.platform.InputConstants 'com.mojang.blaze3d.platform.InputConstants$Type' 'com.mojang.blaze3d.platform.InputConstants$Key' com.mojang.blaze3d.platform.SDLEventHandler net.minecraft.client.KeyboardHandler net.minecraft.client.player.LocalPlayer net.minecraft.world.entity.vehicle.boat.AbstractBoat net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.components.AbstractSliderButton net.minecraft.client.gui.components.CycleButton 'net.minecraft.client.gui.components.CycleButton$Builder' net.minecraft.client.gui.components.ScrollableLayout net.minecraft.client.gui.layouts.HeaderAndFooterLayout net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.Button 'net.minecraft.client.gui.components.Button$Builder' net.minecraft.client.gui.components.tabs.TabNavigationBar net.minecraft.client.input.MouseButtonEvent net.minecraft.client.input.KeyEvent net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents net.minecraft.client.gui.Gui net.minecraft.world.entity.player.Abilities net.minecraft.client.OptionInstance org.lwjgl.Version net.minecraft.client.gui.components.StringWidget net.minecraft.client.gui.components.MultiLineTextWidget net.minecraft.client.gui.components.ContainerObjectSelectionList
+          echo "##C Minecraft"; javap -p -cp "$CP" net.minecraft.client.Minecraft | grep -i -E 'screen|gui|tick|options|player|window|isPaused|execute|gameDirectory|getInstance'
+          m net.minecraft.client.player.KeyboardInput tick; m net.minecraft.client.player.KeyboardInput calculateImpulse
+          for x in modifyInput modifyInputSpeedForSquareMovement applyInput canStartSprinting aiStep rideTick shouldStopRunSprinting isMoving tick; do m net.minecraft.client.player.LocalPlayer $x; done
+          m net.minecraft.world.entity.vehicle.boat.AbstractBoat controlBoat; m net.minecraft.world.entity.vehicle.boat.AbstractBoat setInput
+          for x in click set setAll releaseAll isDown consumeClick setDown updateKeyboardState; do m net.minecraft.client.KeyMapping $x; done
+          m net.minecraft.client.KeyboardHandler keyPress; m com.mojang.blaze3d.platform.SDLEventHandler handleKeyEvent
+          unzip -l $(tr ':' '\n' < cp.txt | grep -i 'fabric-client-gametest' | head -1) | grep class | head -40
+          for c in ClientGameTestContext TestInput TestSingleplayerContext TestWorldBuilder TestScreenshotOptions; do s $(unzip -l $(tr ':' '\n' < cp.txt | grep -i 'fabric-client-gametest' | head -1) | grep -o "net/fabricmc.*/$c.class" | sed 's#/#.#g;s#.class$##' | head -1); done
+          javap -cp "$CP" -constants com.mojang.blaze3d.platform.InputConstants | grep -E 'KEY_(A|W|S|D|SPACE|LSHIFT|LCONTROL|RCONTROL|H|0|ESCAPE)\b|PRESS|RELEASE|REPEAT'
