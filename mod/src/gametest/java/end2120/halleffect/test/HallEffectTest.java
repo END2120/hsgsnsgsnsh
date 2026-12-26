@@ -8,6 +8,7 @@ import end2120.halleffect.curve.ResponseCurve;
 import end2120.halleffect.input.AnalogHub;
 import end2120.halleffect.input.Config;
 import end2120.halleffect.proto.FakeKeyboard;
+import end2120.halleffect.proto.HidIo;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -37,6 +38,8 @@ public final class HallEffectTest implements FabricClientGameTest {
 	private final FakeKeyboard fake = new FakeKeyboard(0x22);
 	private ClientGameTestContext ctx;
 	private String asked;
+	private boolean grabbed;
+	private volatile int closes;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -69,6 +72,7 @@ public final class HallEffectTest implements FabricClientGameTest {
 				boat(world);
 				learning();
 				screens();
+				server = withoutSystemKeys(server);
 			}
 		}
 		if (server != null) server.stop();
@@ -77,7 +81,24 @@ public final class HallEffectTest implements FabricClientGameTest {
 
 	private BridgeServer startBridge() {
 		fake.secret = G;
-		KeyboardProvider provider = () -> new KeyboardProvider.Link(fake, 0x22, "Pulsar PCMK 3 HE TKL", false);
+		HidIo io = new HidIo() {
+			@Override
+			public void write(byte[] report) {
+				fake.write(report);
+			}
+
+			@Override
+			public int read(byte[] buffer, int timeoutMs) {
+				return fake.read(buffer, timeoutMs);
+			}
+
+			@Override
+			public void close() {
+				closes++;
+			}
+		};
+		boolean grab = grabbed;
+		KeyboardProvider provider = () -> new KeyboardProvider.Link(io, 0x22, "Pulsar PCMK 3 HE TKL", grab);
 		try {
 			BridgeServer server = new BridgeServer(Integer.getInteger("hall_effect.port"), provider, new BridgeServer.Host() {
 				@Override
@@ -228,6 +249,35 @@ public final class HallEffectTest implements FabricClientGameTest {
 		// Real events arrive a moment after the sensor moves.
 		long end = System.nanoTime() + 60_000_000L;
 		while (System.nanoTime() < end) Thread.onSpinWait();
+	}
+
+	/** USB mode on Android: the game gets no key events, so the mod has to press the keys. */
+	private BridgeServer withoutSystemKeys(BridgeServer old) {
+		speed();
+		old.stop();
+		ctx.waitFor(mc -> AnalogHub.INSTANCE.status() != AnalogHub.Status.CONNECTED);
+		grabbed = true;
+		BridgeServer server = startBridge();
+		ctx.waitFor(mc -> AnalogHub.INSTANCE.isGrabbed() && AnalogHub.INSTANCE.isLive(), 400);
+		close("walking on USB", speed(W, 2000), WALK * 0.5, 0.006);
+		speed();
+		double floor = position().y;
+		press(SPACE, 2500);
+		ctx.waitTicks(5);
+		check(position().y > floor + 0.5, "space jumps");
+		press(SPACE, 0);
+		ctx.waitTicks(20);
+		press(0x08, 2500);
+		ctx.waitForScreen(net.minecraft.client.gui.screens.inventory.InventoryScreen.class);
+		press(0x08, 0);
+		ctx.waitTicks(10);
+		check(closes > 0, "the keyboard is given back in menus");
+		ctx.setScreen(() -> null);
+		ctx.waitFor(mc -> AnalogHub.INSTANCE.isLive());
+		close("and taken again", speed(W, 2000), WALK * 0.5, 0.006);
+		ctx.waitTicks(5);
+		speed();
+		return server;
 	}
 
 	private void screens() {

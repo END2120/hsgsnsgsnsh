@@ -17,6 +17,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
+import java.time.Duration;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -26,6 +27,7 @@ public final class SettingsScreen extends Screen {
 	private static final Identifier ICON = HallEffect.id("icon");
 	private static final int ROW = 22;
 	private static final int TOP = 52;
+	private static final Duration TOOLTIP_DELAY = Duration.ofMillis(900);
 
 	private final Screen parent;
 	private final Config config = AnalogHub.INSTANCE.config();
@@ -188,6 +190,7 @@ public final class SettingsScreen extends Screen {
 
 	private <T extends net.minecraft.client.gui.components.AbstractWidget> T addRow(T widget) {
 		rowY += ROW;
+		widget.setTooltipDelay(TOOLTIP_DELAY);
 		return addRenderableWidget(widget);
 	}
 
@@ -253,6 +256,8 @@ public final class SettingsScreen extends Screen {
 		@Override
 		protected void applyValue() {
 			set.accept(current());
+			// It would cover the graph just when the graph is needed.
+			setTooltip(null);
 		}
 	}
 }

@@ -50,14 +50,14 @@ jobs:
           sleep 4; cat /tmp/uhid.log
           ls -l /dev/hidraw*; cat /sys/class/hidraw/hidraw*/device/uevent
           sudo chmod 666 /dev/hidraw*
-      - name: Play the game with the keyboard on USB
+      - name: Play the game with the keyboard on USB and the newest Fabric API
         if: steps.uhid.outcome == 'success'
         working-directory: mod
         env:
           SDL_VIDEO_FORCE_EGL: 1
           ALSOFT_DRIVERS: 'null'
           JAVA_TOOL_OPTIONS: -Dhall_effect.source=sdl -Dhall_effect.control=/tmp/travel
-        run: rm -rf build/run && timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
+        run: rm -rf build/run && timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon -Pfabric_api_version=0.170.0+26.3
       - name: Collect
         if: always()
         run: |
