@@ -332,6 +332,8 @@ public final class HallEffectTest implements FabricClientGameTest {
 	private double speed(int... keysAndTravel) {
 		for (int key : new int[] {W, A, S, D}) press(key, 0);
 		for (int i = 0; i < keysAndTravel.length; i += 2) press(keysAndTravel[i], keysAndTravel[i + 1]);
+		// The game may be catching up on ticks; the keyboard lives in real time.
+		waitForTravel();
 		ctx.waitTicks(25);
 		return measure(20);
 	}
