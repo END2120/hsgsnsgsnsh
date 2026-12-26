@@ -3,7 +3,7 @@
 	"id": "hall_effect",
 	"version": "${version}",
 	"name": "Hall Effect",
-	"description": "Analog movement for magnetic (Hall effect) keyboards. The further you press, the faster you go. Works with the Pulsar PCMK 3 HE.\n\n磁気スイッチキーボードの押し込み具合で移動速度を変えられるようにします。Pulsar PCMK 3 HE対応。",
+	"description": "Analog movement for magnetic (Hall effect) keyboards. The further you press, the faster you go. Works with the Pulsar PCMK 3 HE. / 磁気スイッチキーボードの押し込み具合で移動速度を変えられるようにします。Pulsar PCMK 3 HE対応。",
 	"authors": ["END2120"],
 	"contact": { "sources": "https://github.com/END2120/hsgsnsgsnsh/tree/hall-effect" },
 	"license": "All Rights Reserved",
