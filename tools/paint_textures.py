@@ -253,7 +253,7 @@ def pistol_mask(cv, angle, flip):
     """Pistol silhouette pointing right, rotated by angle (deg), optionally mirrored."""
     lay = Canvas(M, M / 2)
     m = lay.mask()
-    u = R * 0.8
+    u = R * 1.0
     lay.mrrect(m, -0.30 * u, -0.11 * u, 0.36 * u, 0.0 * u, 0.02 * u)           # slide
     lay.mrrect(m, 0.30 * u, -0.14 * u, 0.33 * u, -0.10 * u, 0.005 * u)        # front sight
     lay.mrrect(m, -0.29 * u, -0.14 * u, -0.24 * u, -0.10 * u, 0.005 * u)      # rear sight
@@ -277,8 +277,8 @@ def emblem_gf():
     # muzzles up and outwards, grips at the bottom: an X crossing in the middle
     a = pistol_mask(cv, 40, False)
     b = pistol_mask(cv, -40, True)
-    a = ImageChops.offset(a, round(0.085 * cv.u), round(0.0 * cv.u))
-    b = ImageChops.offset(b, round(-0.085 * cv.u), round(0.0 * cv.u))
+    a = ImageChops.offset(a, round(0.105 * cv.u), round(0.0 * cv.u))
+    b = ImageChops.offset(b, round(-0.105 * cv.u), round(0.0 * cv.u))
     # back pistol first, then the front one with its own outline so the two read separately
     icon_paint(cv, a)
     icon_paint(cv, b)

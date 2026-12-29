@@ -314,7 +314,8 @@ public final class Overlay {
         titleCap *= Math.min(1f, 0.86f * w / Draw.capWidth(tc, titleCap));
         float titleMid = 0.3384f * h, ta = a * (glow == 0 ? clamp01((t + 20) / 110f) : clamp01((t + 60) / 80f));
         if (glow != 0) Tex.glow(g, cx, titleMid, Draw.capWidth(tc, titleCap) * 1.25f, titleCap * 3.4f, glow, 0.16f * ta);
-        Draw.cap(g, tc, cx, titleMid, titleCap, Draw.alpha(color, ta), 0, false);
+        // the font's tight letter spacing leaves its last letter short by 0.07 cap heights: centre the visible letters
+        Draw.cap(g, tc, cx - 0.036f * titleCap, titleMid, titleCap, Draw.alpha(color, ta), 0, false);
         ListTag argsTag = banner.getList("args", Tag.TAG_STRING);
         Object[] args = new Object[argsTag.size()];
         for (int i = 0; i < args.length; i++) args[i] = argsTag.getString(i).toUpperCase(Locale.ROOT);

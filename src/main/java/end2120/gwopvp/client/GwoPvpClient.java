@@ -56,6 +56,7 @@ public final class GwoPvpClient {
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::layerPre);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::nameTag);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::movement);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, GwoPvpClient::fov);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::screenInit);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::loggedOut);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::loggedIn);
@@ -123,6 +124,17 @@ public final class GwoPvpClient {
     private static boolean interactWasDown, jumpWasDown;
     /** The enemy player under the crosshair (name tags of enemies are only drawn for this one). */
     private static Entity lookedAt;
+
+    /**
+     * Players are held in place (countdown, planting) by a movement speed of 0, and Minecraft halves the field of view
+     * at that speed. Undo exactly that part, so the view does not zoom in; aiming and other effects still apply.
+     */
+    private static void fov(net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) {
+        if (!ClientState.pvpOn() || !ClientState.active) return;
+        if (e.getPlayer().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 1.0e-4) return;
+        double scale = Minecraft.getInstance().options.fovEffectScale().get();
+        e.setNewFovModifier((float) net.minecraft.util.Mth.lerp(scale, 1.0, e.getFovModifier() * 2f));
+    }
 
     private static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();

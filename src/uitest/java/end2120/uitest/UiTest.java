@@ -159,6 +159,17 @@ public final class UiTest {
         shot("14_round3_countdown", 30);
         step("stop", 5, () -> server(s -> cmd(s, "gwopvp stop")));
         step("after stop", 60, () -> mc().setScreen(null));
+        // without the marker and with a wall right in front of the spawn the bomb has to go to a free side
+        step("no marker", 5, () -> server(s -> {
+            ArenaData.get(s).points.remove(ArenaData.BOMB_START);
+            end2120.gwopvp.item.MarkerItem.syncMarkers(s);
+            cmd(s, "fill -2 -60 3 2 -58 3 stone");
+            cmd(s, "gwopvp start");
+        }));
+        step("skip the wait 2", 40, () -> server(s -> { if (Game.current != null && Game.current.phase == Game.Phase.TEAM_SELECT) Game.current.phaseLeft = 5; }));
+        when("countdown 2", 900, () -> Game.current != null && Game.current.phase == Game.Phase.COUNTDOWN, () -> server(UiTest::bombReport));
+        shot("15_default_bomb", 20);
+        step("stop 2", 5, () -> server(s -> cmd(s, "gwopvp stop")));
         step("quit", 10, () -> {
             LOG.info("UITEST done");
             mc().stop();
