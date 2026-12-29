@@ -135,14 +135,15 @@ public final class Bots {
             BotConnection connection = new BotConnection();
             new BotListener(server, connection, bot, CommonListenerCookie.createInitial(profile, false));
             bot.moveTo(pos.x, pos.y, pos.z, RANDOM.nextFloat() * 360f, 0f);
-            bot.setGameMode(GameType.ADVENTURE);
             BRAINS.put(id, new BotBrain(id, name, team, difficulty));
 
+            // same order as a real login: tab list entry first, then the entity
             list.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(bot)));
             players(list).add(bot);
             byUuid(list).put(id, bot);
             level.addNewPlayer(bot);
             bot.initInventoryMenu();
+            bot.setGameMode(GameType.ADVENTURE);
             giveLoadout(bot);
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(bot));
             GwoBridge.verify(bot);
