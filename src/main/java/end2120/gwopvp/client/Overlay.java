@@ -197,14 +197,12 @@ public final class Overlay {
         long dur = banner.getInt("duration") * 50L;
         float a = fadeAlpha(age, dur, 300, 400);
         g.flush();
-        if (a > 0.05f) {
-            mc.gameRenderer.processBlurEffect(dt.getGameTimeDeltaPartialTick(false));
-            mc.getMainRenderTarget().bindWrite(false);
-        }
+        if (a > 0.05f) strongBlur(mc, dt.getGameTimeDeltaPartialTick(false), a);
         int w = g.guiWidth(), h = g.guiHeight();
         float cx = w / 2f;
-        // dark teal tint over the blurred world (the fine dot grid is added below)
-        g.fill(0, 0, w, h, Draw.alpha(0x5A141C22, a));
+        // light teal tint over the (heavily) blurred world, darker towards the edges
+        g.fill(0, 0, w, h, Draw.alpha(0x3A141C22, a));
+        Tex.vignette(g, w, h, a);
 
         String kind = banner.getString("kind");
         int place = banner.getInt("place");
@@ -231,7 +229,7 @@ public final class Overlay {
         float emY = h * 0.63f, er = Math.min(h * 0.15f, w * 0.1f);
 
         // thin guide lines converging behind the title, and a double rail under the emblem (below the round label)
-        int deco = Draw.alpha(0x30CFEFFF, a);
+        int deco = Draw.alpha(0x24CFEFFF, a);
         Draw.line(g, cx - er * 1.3f, 0, cx - 3, titleY + 9 * ts * 0.55f, 1f, deco);
         Draw.line(g, cx + er * 1.3f, 0, cx + 3, titleY + 9 * ts * 0.55f, 1f, deco);
         float railY = emY + er + (showRound ? 16 : 4);
@@ -239,6 +237,10 @@ public final class Overlay {
             Draw.line(g, cx - off * 0.5f, railY, cx - off - er * 0.5f, h, 1f, deco);
             Draw.line(g, cx + off * 0.5f, railY, cx + off + er * 0.5f, h, 1f, deco);
         }
+
+        // soft glows in the result colour behind the title and the emblem
+        Tex.glow(g, cx, titleY + 9 * ts * 0.5f, Draw.width(tc) * ts * 1.25f, 9 * ts * 3.2f, color, 0.13f * a);
+        Tex.glow(g, cx, emY, er * 4.6f, er * 3.4f, color, 0.2f * a);
 
         // title + reason ("BOMB DEFUSED")
         float drop = age < 300 ? (1f - a) * 14f : 0f;
@@ -253,23 +255,24 @@ public final class Overlay {
         // emblem; each score is a big number sitting on a thin line, the team name under the line, progress under the name
         Tex.emblem(g, Mode.byOrdinal(banner.getInt("mode")), cx, emY, er, a);
         int left = banner.getInt("left"), right = banner.getInt("right"), target = banner.getInt("target");
-        float ns = er * 0.95f / 9f;
-        float gap = er * 0.72f + w * 0.05f, span = w * 0.16f;
-        float lineY = emY + 3, numY = lineY - 2 - 9f * ns;
-        Draw.text(g, Draw.num(String.valueOf(left)), cx - gap, numY, ns, Draw.alpha(CYAN, a), 1, false);
-        Draw.text(g, Draw.num(String.valueOf(right)), cx + gap, numY, ns, Draw.alpha(DIM_RED, a), -1, false);
+        // as in the reference: thin numbers (cap height about 2/3 of the emblem's half height), well clear of the emblem
+        float ns = er * 0.66f / 7.3f;
+        float gap = er * 1.6f, span = Math.min(w * 0.16f, er * 2.4f);
+        float lineY = emY + er * 0.12f, numY = lineY - 4 - 9f * ns;
+        Draw.text(g, Draw.score(String.valueOf(left)), cx - gap, numY, ns, Draw.alpha(CYAN, a), 1, false);
+        Draw.text(g, Draw.score(String.valueOf(right)), cx + gap, numY, ns, Draw.alpha(DIM_RED, a), -1, false);
         Draw.line(g, cx - gap - span, lineY, cx - gap, lineY, 1f, Draw.alpha(0x804FE3F0, a));
         Draw.line(g, cx + gap, lineY, cx + gap + span, lineY, 1f, Draw.alpha(0x80B8323C, a));
         Component ln = Draw.hud(banner.getString("leftName").toUpperCase(Locale.ROOT));
         Component rn = Draw.hud(banner.getString("rightName").toUpperCase(Locale.ROOT));
         Draw.text(g, ln, cx - gap, lineY + 4, 1.05f, Draw.alpha(CYAN, a), 1, false);
         Draw.text(g, rn, cx + gap, lineY + 4, 1.05f, Draw.alpha(DIM_RED, a), -1, false);
-        float segY = lineY + 16, segW = span * 0.62f;
+        float segY = lineY + 16, segW = span * 0.75f;
         if (!ffa && target > 0) {
             boolean roundsMode = banner.getInt("mode") != Mode.DEATHMATCH.ordinal();
             if (roundsMode) {
-                Draw.segments(g, cx - gap - segW, segY, segW, target, left, true, Draw.alpha(CYAN, a), Draw.alpha(0x504FE3F0, a));
-                Draw.segments(g, cx + gap, segY, segW, target, right, false, Draw.alpha(DIM_RED, a), Draw.alpha(0x50B8323C, a));
+                Draw.flatSegments(g, cx - gap - segW, segY, segW, target, left, true, Draw.alpha(CYAN, a), Draw.alpha(0x504FE3F0, a));
+                Draw.flatSegments(g, cx + gap, segY, segW, target, right, false, Draw.alpha(DIM_RED, a), Draw.alpha(0x50B8323C, a));
             } else {
                 Draw.bar(g, cx - gap - segW, segY, cx - gap, left / (float) target, Draw.alpha(CYAN, a), true);
                 Draw.bar(g, cx + gap, segY, cx + gap + segW, right / (float) target, Draw.alpha(DIM_RED, a), false);
@@ -282,6 +285,36 @@ public final class Overlay {
             String rn2 = Component.translatable("gwopvp.banner.round_n", banner.getInt("round")).getString().toUpperCase(Locale.ROOT);
             Draw.text(g, Draw.hud(rn2), cx, emY + er + 5, 0.9f, Draw.alpha(GREY, a), 0, false);
         }
+    }
+
+    private static java.lang.reflect.Field blurField;
+    private static boolean blurFieldMissing;
+
+    /**
+     * Much stronger blur than the menu one: the game's blur shader with a large radius, run twice.
+     * Falls back to the normal menu blur if the shader chain cannot be reached.
+     */
+    private static void strongBlur(Minecraft mc, float partial, float strength) {
+        net.minecraft.client.renderer.PostChain chain = null;
+        if (!blurFieldMissing) {
+            try {
+                if (blurField == null) {
+                    blurField = net.minecraft.client.renderer.GameRenderer.class.getDeclaredField("blurEffect");
+                    blurField.setAccessible(true);
+                }
+                chain = (net.minecraft.client.renderer.PostChain) blurField.get(mc.gameRenderer);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                blurFieldMissing = true;
+            }
+        }
+        if (chain == null) {
+            mc.gameRenderer.processBlurEffect(partial);
+        } else {
+            chain.setUniform("Radius", 4f + 16f * strength);
+            chain.process(partial);
+            chain.process(partial);
+        }
+        mc.getMainRenderTarget().bindWrite(false);
     }
 
     public static void renderFade(GuiGraphics g, DeltaTracker dt) {

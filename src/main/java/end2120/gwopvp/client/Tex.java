@@ -94,6 +94,16 @@ public final class Tex {
         rect(g, "intro_sub", new int[]{16, 32, 64}, 8f, x, y, w, h, 0xFFFFFF, alpha);
     }
 
+    /** Soft radial glow (w x h) centred at (cx, cy), tinted with rgb. */
+    public static void glow(GuiGraphics g, float cx, float cy, float w, float h, int rgb, float alpha) {
+        rect(g, "glow", new int[]{64, 128}, 1f, cx - w / 2f, cy - h / 2f, w, h, rgb & 0xFFFFFF, alpha);
+    }
+
+    /** Darkened screen edges. */
+    public static void vignette(GuiGraphics g, int w, int h, float alpha) {
+        rect(g, "vignette", new int[]{64, 128}, 1f, 0, 0, w, h, 0xFFFFFF, alpha);
+    }
+
     /** Fine dot grid over the whole screen (result banner), tiled at half GUI pixels. */
     public static void dots(GuiGraphics g, int w, int h, float alpha) {
         if (alpha <= 0.01f) return;

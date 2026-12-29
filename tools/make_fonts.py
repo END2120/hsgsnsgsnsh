@@ -114,7 +114,7 @@ if __name__ == '__main__':
     sizes = {}
     sizes['montserrat_bold.ttf'] = static(GF + 'montserrat/Montserrat[wght].ttf', {'wght': 700}, 'GwoPvp Montserrat', 'Bold', 'montserrat_bold.ttf')
     sizes['montserrat_black.ttf'] = static(GF + 'montserrat/Montserrat[wght].ttf', {'wght': 900}, 'GwoPvp Montserrat', 'Black', 'montserrat_black.ttf')
-    for w, st in ((500, 'Medium'), (600, 'SemiBold'), (700, 'Bold')):
+    for w, st in ((400, 'Regular'), (500, 'Medium'), (600, 'SemiBold'), (700, 'Bold')):
         fn = 'roboto_condensed_%s.ttf' % st.lower()
         sizes[fn] = static(GF + 'roboto/Roboto[wdth,wght].ttf', {'wdth': 75, 'wght': w}, 'GwoPvp Roboto Condensed', st, fn)
     jp = japanese_chars()

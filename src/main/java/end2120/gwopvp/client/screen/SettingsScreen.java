@@ -28,6 +28,8 @@ public final class SettingsScreen extends Screen {
     private RowList list;
     private final List<NumberControl> numbers = new ArrayList<>();
     private Button enabledButton, lobbyButton, modeButton, teamModeButton, perkLimitButton, boostButton, healButton, botDiffA, botDiffB;
+    /** False while init() builds the rows: sliders write their value back as soon as they are created. */
+    private boolean built;
     private EditBox teamA, teamB;
 
     public SettingsScreen(CompoundTag t) {
@@ -44,6 +46,7 @@ public final class SettingsScreen extends Screen {
 
     @Override
     protected void init() {
+        built = false;
         numbers.clear();
         int rowW = Math.min(width - 20, 340);
         list = new RowList(minecraft, width, height - 64, 28, 24, rowW);
@@ -146,6 +149,7 @@ public final class SettingsScreen extends Screen {
                 .bounds(width / 2 - bw - 4, height - 30, bw, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
                 .bounds(width / 2 + 4, height - 30, bw, 20).build());
+        built = true;
         refresh();
     }
 
@@ -162,13 +166,14 @@ public final class SettingsScreen extends Screen {
                          java.util.function.IntFunction<String> fmt) {
         NumberControl n = new NumberControl(min, max, step, get, v -> {
             set.accept(v);
-            if (botDiffA != null) refreshBots();
+            if (built) refreshBots();
         }, fmt);
         numbers.add(n);
         list.add(label, enabled, TWO, n.slider, n.box);
     }
 
     private void refreshBots() {
+        if (botDiffA == null || botDiffB == null) return;
         botDiffA.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyA).key()));
         botDiffB.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyB).key()));
         list.refresh();
@@ -194,8 +199,8 @@ public final class SettingsScreen extends Screen {
         perkLimitButton.setMessage(Component.translatable(s.perkLimit.key()));
         boostButton.setMessage(onOff(s.pointBoost));
         healButton.setMessage(onOff(s.autoHeal && s.mode != Mode.GUN_FIGHT));
-        botDiffA.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyA).key()));
-        botDiffB.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyB).key()));
+        if (botDiffA != null) botDiffA.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyA).key()));
+        if (botDiffB != null) botDiffB.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyB).key()));
         for (NumberControl n : numbers) n.sync();
         list.refresh();
     }

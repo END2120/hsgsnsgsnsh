@@ -138,66 +138,85 @@ DARK = rgba('1B3140')
 
 
 def emblem_base():
+    """Reference style: ice-blue rim, dark line, charcoal face with a thin inner line, red neon chevrons."""
     cv = Canvas(M, M / 2)
     outer = cv.mask(); cv.mpoly(outer, diamond(R))
-    cv.shadow(outer, 0, 0.025, 10, 150)
-    # rim with a light top / cooler bottom
-    cv.paint(outer, (rgba('F7FBFD'), rgba('B9C9D4')))
-    gapm = cv.mask(); cv.mpoly(gapm, diamond(R * 0.915))
-    cv.paint(gapm, rgba('0C151C'))
-    face = cv.mask(); cv.mpoly(face, diamond(R * 0.885))
-    cv.paint(face, (rgba('3A6178'), rgba('172833')))
-    # soft highlight on the upper half of the face
-    hl = cv.mask(); cv.mellipse(hl, 0, -R * 0.42, R * 0.55, R * 0.32)
-    hl = ImageChops.multiply(hl.filter(ImageFilter.GaussianBlur(40 * SS)), face)
-    cv.paint(hl, rgba('7FC4E0', 70))
-    # inner bevel line
-    bev = cv.mask(); cv.mline(bev, diamond(R * 0.84) + [diamond(R * 0.84)[0]], 0.008)
-    cv.paint(bev, rgba('6FA3BD', 110))
-    # red chevrons at the four corners, pointing outwards, with a glow
-    ch = cv.mask()
-    d, s, t = R * 0.66, R * 0.16, R * 0.06
-    for ang in (-90, 0, 90, 180):
+    cv.shadow(outer, 0, 0.025, 12, 170)
+    cv.paint(outer, (rgba('EEF9FD'), rgba('93BCCB')))
+    line = cv.mask(); cv.mpoly(line, diamond(R * 0.93))
+    cv.paint(line, rgba('0E1317'))
+    face = cv.mask(); cv.mpoly(face, diamond(R * 0.905))
+    cv.paint(face, (rgba('41494F'), rgba('1E2327')))
+    # darker towards the corners (vignette on the face)
+    vig = cv.mask(); cv.mellipse(vig, 0, 0, R * 0.55, R * 0.55)
+    vig = ImageChops.subtract(face, vig.filter(ImageFilter.GaussianBlur(60 * SS)))
+    cv.paint(vig, rgba('0E1114', 90))
+    inner = cv.mask(); cv.mline(inner, diamond(R * 0.85) + [diamond(R * 0.85)[0]], 0.006)
+    cv.paint(inner, rgba('A9D4E2', 80))
+    # neon chevrons: glow, red tube, bright core
+    tube = cv.mask(); core = cv.mask()
+    specs = [(-90, R * 0.70, R * 0.12), (90, R * 0.70, R * 0.19), (180, R * 0.70, R * 0.19), (0, R * 0.70, R * 0.19)]
+    for ang, d, size in specs:
         a = math.radians(ang)
         ax, ay = math.cos(a), math.sin(a)
         px, py = -ay, ax
-        tipx, tipy = ax * (d + s * 0.45), ay * (d + s * 0.45)
-        cv.mline(ch, [(tipx - ax * s + px * s, tipy - ay * s + py * s), (tipx, tipy),
-                      (tipx - ax * s - px * s, tipy - ay * s - py * s)], t)
-    cv.glow(ch, rgba('FF2A3C', 200), 9, 1.2)
-    cv.paint(ch, rgba('FF3B4C'))
+        tipx, tipy = ax * d, ay * d
+        pts = [(tipx - ax * size + px * size, tipy - ay * size + py * size), (tipx, tipy),
+               (tipx - ax * size - px * size, tipy - ay * size - py * size)]
+        cv.mline(tube, pts, R * 0.062)
+        cv.mline(core, pts, R * 0.022)
+    cv.glow(tube, rgba('FF1E34', 230), 16, 1.4)
+    cv.paint(tube, rgba('E3142C'))
+    cv.paint(core.filter(ImageFilter.GaussianBlur(1.2 * SS)), rgba('FF9AA6'))
     return cv
 
 
+ICON_FILL = (rgba('EAF9FF'), rgba('9FCFE0'))
+ICON_LINE = rgba('17232A')
+
+
+def icon_paint(cv, m, details=None, light_details=None):
+    """Ice-blue icon with a dark outline, like the reference; details are cut in dark, light_details on top."""
+    edge = m.filter(ImageFilter.MaxFilter(13 * SS // 2 * 2 + 1))
+    cv.glow(edge, rgba('9FE6FF', 70), 12, 1.0)
+    cv.paint(edge, ICON_LINE)
+    cv.paint(m, ICON_FILL)
+    if details is not None:
+        cv.paint(details, ICON_LINE)
+    if light_details is not None:
+        cv.paint(light_details, ICON_FILL)
+
+
 def icon_glow(cv, m):
-    cv.glow(m, rgba('9FE6FF', 120), 10, 1.0)
-    cv.paint(m, LIGHT)
+    icon_paint(cv, m)
 
 
 def emblem_snd():
+    """Open bomb case: lid with screen, buttons and dial; open tray in perspective."""
     cv = emblem_base()
     u = R
     m = cv.mask()
-    # lid
-    cv.mrrect(m, -0.40 * u, -0.40 * u, 0.40 * u, 0.09 * u, 0.06 * u)
-    # base (perspective trapezoid)
-    cv.mpoly(m, [(-0.42 * u, 0.15 * u), (0.42 * u, 0.15 * u), (0.49 * u, 0.40 * u), (-0.49 * u, 0.40 * u)])
-    icon_glow(cv, m)
+    cv.mrrect(m, -0.37 * u, -0.45 * u, 0.37 * u, 0.04 * u, 0.06 * u)                  # lid
+    cv.mrrect(m, -0.31 * u, -0.50 * u, -0.17 * u, -0.40 * u, 0.02 * u)                 # lid tabs
+    cv.mrrect(m, 0.17 * u, -0.50 * u, 0.31 * u, -0.40 * u, 0.02 * u)
+    cv.mpoly(m, [(-0.36 * u, 0.10 * u), (0.36 * u, 0.10 * u), (0.47 * u, 0.40 * u), (-0.47 * u, 0.40 * u)])  # base
+    cv.mrrect(m, -0.47 * u, 0.36 * u, 0.47 * u, 0.44 * u, 0.03 * u)
     det = cv.mask()
-    cv.mrrect(det, -0.32 * u, -0.32 * u, 0.13 * u, 0.01 * u, 0.025 * u)      # screen
-    cv.mellipse(det, 0.26 * u, -0.24 * u, 0.045 * u, 0.045 * u)           # dial
-    cv.mrrect(det, 0.21 * u, -0.10 * u, 0.31 * u, -0.04 * u, 0.015 * u)    # button
-    cv.mrrect(det, -0.30 * u, 0.215 * u, 0.30 * u, 0.335 * u, 0.02 * u)     # keypad well
-    cv.paint(det, rgba('20394A'))
-    keys = cv.mask()
-    for row in range(2):
-        for col in range(4):
-            x = -0.245 * u + col * 0.13 * u
-            y = 0.236 * u + row * 0.052 * u
-            cv.mrrect(keys, x, y, x + 0.1 * u, y + 0.034 * u, 0.01 * u)
-    cv.paint(keys, rgba('BFE9FA'))
-    timer = cv.mask(); cv.mrrect(timer, -0.25 * u, -0.17 * u, 0.06 * u, -0.12 * u, 0.012 * u)
-    cv.paint(timer, rgba('FF4656'))
+    cv.mrrect(det, -0.31 * u, -0.39 * u, 0.31 * u, -0.02 * u, 0.025 * u)               # lid panel
+    cv.mpoly(det, [(-0.28 * u, 0.15 * u), (0.28 * u, 0.15 * u), (0.36 * u, 0.34 * u), (-0.36 * u, 0.34 * u)])  # tray
+    cv.mrrect(det, -0.38 * u, 0.065 * u, 0.38 * u, 0.085 * u, 0.0)                    # hinge gap
+    light = cv.mask()
+    cv.mrrect(light, -0.27 * u, -0.35 * u, 0.08 * u, -0.15 * u, 0.015 * u)             # screen
+    cv.mrrect(light, -0.27 * u, -0.12 * u, -0.10 * u, -0.05 * u, 0.01 * u)             # buttons
+    cv.mrrect(light, -0.06 * u, -0.12 * u, 0.08 * u, -0.05 * u, 0.01 * u)
+    cv.mellipse(light, 0.19 * u, -0.25 * u, 0.055 * u, 0.055 * u)                       # dial
+    cv.mrrect(light, 0.13 * u, -0.12 * u, 0.26 * u, -0.05 * u, 0.01 * u)
+    cv.mpoly(light, [(-0.13 * u, 0.21 * u), (0.13 * u, 0.21 * u), (0.17 * u, 0.30 * u), (-0.17 * u, 0.30 * u)])  # tray insert
+    cross = cv.mask()
+    cv.mline(cross, [(0.19 * u, -0.30 * u), (0.19 * u, -0.20 * u)], 0.012 * u)
+    cv.mline(cross, [(0.14 * u, -0.25 * u), (0.24 * u, -0.25 * u)], 0.012 * u)
+    icon_paint(cv, m, det, light)
+    cv.paint(cross, ICON_LINE)
     return cv
 
 
@@ -222,14 +241,13 @@ def emblem_ffa():
     m = cv.mask()
     cv.mellipse(m, 0, -0.08 * u, 0.31 * u, 0.29 * u)                    # cranium
     cv.mrrect(m, -0.18 * u, 0.06 * u, 0.18 * u, 0.36 * u, 0.06 * u)       # jaw
-    icon_glow(cv, m)
     det = cv.mask()
     cv.mellipse(det, -0.12 * u, -0.04 * u, 0.085 * u, 0.095 * u)
     cv.mellipse(det, 0.12 * u, -0.04 * u, 0.085 * u, 0.095 * u)
     cv.mpoly(det, [(0, 0.08 * u), (-0.045 * u, 0.16 * u), (0.045 * u, 0.16 * u)])
     for x in (-0.09, 0, 0.09):
         cv.mrrect(det, (x - 0.015) * u, 0.24 * u, (x + 0.015) * u, 0.36 * u, 0.008 * u)
-    cv.paint(det, rgba('1C3442'))
+    icon_paint(cv, m, det)
     return cv
 
 
@@ -237,7 +255,7 @@ def pistol_mask(cv, angle, flip):
     """Pistol silhouette pointing right, rotated by angle (deg), optionally mirrored."""
     lay = Canvas(M, M / 2)
     m = lay.mask()
-    u = R
+    u = R * 0.8
     lay.mrrect(m, -0.30 * u, -0.11 * u, 0.36 * u, 0.0 * u, 0.02 * u)           # slide
     lay.mrrect(m, 0.30 * u, -0.14 * u, 0.33 * u, -0.10 * u, 0.005 * u)        # front sight
     lay.mrrect(m, -0.29 * u, -0.14 * u, -0.24 * u, -0.10 * u, 0.005 * u)      # rear sight
@@ -261,15 +279,11 @@ def emblem_gf():
     # muzzles up and outwards, grips at the bottom: an X crossing in the middle
     a = pistol_mask(cv, 40, False)
     b = pistol_mask(cv, -40, True)
-    a = ImageChops.offset(a, round(0.11 * cv.u), round(0.06 * cv.u))
-    b = ImageChops.offset(b, round(-0.11 * cv.u), round(0.06 * cv.u))
-    both = ImageChops.lighter(a, b)
-    cv.glow(both, rgba('9FE6FF', 120), 10, 1.0)
-    cv.paint(a, rgba('C4DFEA'))  # back pistol a shade darker for depth
-    # outline of the front pistol in the face colour so the two read separately
-    edge = b.filter(ImageFilter.MaxFilter(9 * SS // 2 * 2 + 1))
-    cv.paint(ImageChops.subtract(edge, b), rgba('22394A'))
-    cv.paint(b, LIGHT)
+    a = ImageChops.offset(a, round(0.085 * cv.u), round(0.0 * cv.u))
+    b = ImageChops.offset(b, round(-0.085 * cv.u), round(0.0 * cv.u))
+    # back pistol first, then the front one with its own outline so the two read separately
+    icon_paint(cv, a)
+    icon_paint(cv, b)
     return cv
 
 
@@ -422,6 +436,34 @@ def segment():
     return cv
 
 
+def soft_glow():
+    """White radial glow (tinted in game) behind the result emblem and title."""
+    n = 256
+    ys, xs = np.mgrid[0:n, 0:n]
+    r = np.hypot(xs - n / 2 + 0.5, ys - n / 2 + 0.5) / (n / 2)
+    a = np.exp(-(r / 0.48) ** 2) * (r < 1)
+    arr = np.zeros((n, n, 4), np.uint8)
+    arr[..., :3] = 255
+    arr[..., 3] = (a * 255).astype(np.uint8)
+    cv = Canvas(n // SS, n // SS / 2)
+    cv.img = Image.fromarray(arr, 'RGBA')
+    return cv
+
+
+def vignette():
+    """Darkens the screen edges of the result screen (stretched to the screen)."""
+    n = 256
+    ys, xs = np.mgrid[0:n, 0:n]
+    r = np.hypot((xs - n / 2 + 0.5) / (n / 2), (ys - n / 2 + 0.5) / (n / 2)) / 1.4142
+    a = np.clip((r - 0.32) / 0.68, 0, 1) ** 1.6
+    arr = np.zeros((n, n, 4), np.uint8)
+    arr[..., 0], arr[..., 1], arr[..., 2] = 6, 10, 14
+    arr[..., 3] = (a * 200).astype(np.uint8)
+    cv = Canvas(n // SS, n // SS / 2)
+    cv.img = Image.fromarray(arr, 'RGBA')
+    return cv
+
+
 def dots():
     """4x4 tile: one dark dot, tiled over the result screen."""
     im = Image.new('RGBA', (4, 4), (0, 0, 0, 0))
@@ -442,6 +484,8 @@ if __name__ == '__main__':
     save(segment(), 'segment', [8, 16, 32])
     save(icon_site(True), 'icon_site_planted', I)
     dots().save(os.path.join(OUT, 'dots.png'))
+    save(soft_glow(), 'glow', [64, 128])
+    save(vignette(), 'vignette', [64, 128])
     save(emblem_snd(), 'emblem_snd', E)
     save(emblem_tdm(), 'emblem_tdm', E)
     save(emblem_ffa(), 'emblem_ffa', E)

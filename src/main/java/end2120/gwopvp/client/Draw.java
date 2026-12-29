@@ -21,6 +21,8 @@ public final class Draw {
     public static final ResourceLocation HUD = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "hud");
     /** Condensed medium (Roboto Condensed): sentences such as the mode description. */
     public static final ResourceLocation BODY = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "body");
+    /** Thin condensed numerals for the big result scores (Roboto Condensed Regular). */
+    public static final ResourceLocation SCORE = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "score");
     /** Condensed bold numerals (Roboto Condensed Bold). */
     public static final ResourceLocation NUM = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "num");
 
@@ -33,6 +35,8 @@ public final class Draw {
     public static Component body(String s) { return Component.literal(s).withStyle(st -> st.withFont(BODY)); }
 
     public static Component num(String s) { return Component.literal(s).withStyle(st -> st.withFont(NUM)); }
+
+    public static Component score(String s) { return Component.literal(s).withStyle(st -> st.withFont(SCORE)); }
 
     public static Font font() { return Minecraft.getInstance().font; }
 
@@ -133,6 +137,17 @@ public final class Draw {
             int idx = fromRight ? count - 1 - i : i;
             float sx = x + i * (seg + gap);
             Tex.segment(g, sx, y, seg, 3, idx < filled ? on : off);
+        }
+    }
+
+    /** Flat thin segments (result screen), evenly spaced, 2 px tall. */
+    public static void flatSegments(GuiGraphics g, float x, float y, float width, int count, int filled, boolean fromRight, int on, int off) {
+        if (count <= 0) return;
+        float gap = count <= 12 ? 2.5f : 1f, seg = (width - gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++) {
+            int idx = fromRight ? count - 1 - i : i;
+            float sx = x + i * (seg + gap);
+            fillF(g, sx, y, sx + seg, y + 2, idx < filled ? on : off);
         }
     }
 
