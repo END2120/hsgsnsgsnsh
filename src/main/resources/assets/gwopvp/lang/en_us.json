@@ -210,5 +210,8 @@
   "gwopvp.bot.difficulty.veteran": "Veteran",
   "gwopvp.msg.bots": "Bots - %s: %s (%s), %s: %s (%s)",
   "gwopvp.msg.bots_need_pvp": "PvP is off: the bots join when PvP is turned on.",
-  "gwopvp.msg.bot_bad_difficulty": "Difficulty must be easy, normal, hard or veteran."
+  "gwopvp.msg.bot_bad_difficulty": "Difficulty must be easy, normal, hard or veteran.",
+  "item.gwopvp.bomb_start_marker": "Bomb Start Marker",
+  "gwopvp.marker.bomb_start": "Bomb start",
+  "item.gwopvp.bomb_start_marker.tip": "Where the bomb lies when a Search and Destroy round starts"
 }

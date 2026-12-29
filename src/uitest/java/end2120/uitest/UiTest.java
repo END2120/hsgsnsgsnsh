@@ -129,6 +129,9 @@ public final class UiTest {
         shot("07_countdown", 110);
         when("playing", 900, () -> Game.current != null && Game.current.phase == Game.Phase.PLAYING, () -> server(UiTest::bombReport));
         shot("08_playing", 60);
+        step("tab", 1, () -> mc().options.keyPlayerList.setDown(true));
+        shot("09_scoreboard", 5);
+        step("tab up", 1, () -> mc().options.keyPlayerList.setDown(false));
         step("bot positions", 40, () -> server(s -> {
             for (ServerPlayer p : s.getPlayerList().getPlayers()) LOG.info("UITEST {} at {} health {}", p.getGameProfile().getName(), p.position(), p.getHealth());
         }));
@@ -147,18 +150,54 @@ public final class UiTest {
         shot("14_round3_countdown", 30);
         step("stop", 5, () -> server(s -> cmd(s, "gwopvp stop")));
         step("after stop", 60, () -> mc().setScreen(null));
-        for (Object[] b : new Object[][]{{"round_loss", 0, 1}, {"victory", 0, 0}, {"defeat", 0, 0}, {"draw", 0, 1}, {"place", 2, 1}}) {
-            step("banner " + b[0], 30, () -> Overlay.banner(banner((String) b[0], (int) b[1], b[0].equals("place") ? Mode.FREE_FOR_ALL : (int) b[2] == 0 ? Mode.DEATHMATCH : Mode.GUN_FIGHT)));
-            shot("20_" + b[0], 30);
-        }
         step("quit", 10, () -> {
             LOG.info("UITEST done");
             mc().stop();
         });
     }
 
-    /** Steps that use features newer than the first version of this test. */
-    private void extra() {}
+    /** Loadout screen, markers in the world, and the result screen at exact moments. */
+    private void extra() {
+        step("open loadout", 5, () -> server(s -> ServerNet.openLoadout(me(s))));
+        shot("04_loadout", 20);
+        step("close loadout", 1, () -> mc().setScreen(null));
+        step("bomb marker", 5, () -> server(s -> {
+            ArenaData d = ArenaData.get(s);
+            d.points.put(ArenaData.BOMB_START, new ArenaData.Marker(Level.OVERWORLD, new BlockPos(-3, -60, 5), 0f));
+            d.setDirty();
+            end2120.gwopvp.item.MarkerItem.syncMarkers(s);
+            cmd(s, "tp @s 1 -60 -3 20 15");
+            me(s).getInventory().setItem(0, new net.minecraft.world.item.ItemStack(end2120.gwopvp.GwoPvp.BOMB_START_MARKER.get()));
+            me(s).inventoryMenu.broadcastChanges();
+        }));
+        step("select marker", 5, () -> mc().player.getInventory().selected = 0);
+        shot("04b_bomb_marker", 20);
+        step("clear hand", 1, () -> server(s -> { me(s).getInventory().clearContent(); cmd(s, "tp @s 0 -60 0 0 0"); }));
+        step("settle", 20, () -> {});
+        frames("round_win", 0, Mode.SEARCH_AND_DESTROY, 100, new int[]{70, 140, 170, 210, 380, 520, 900, 2500, 3300, 4200});
+        frames("switching_sides", 0, Mode.SEARCH_AND_DESTROY, 60, new int[]{160, 2500});
+        frames("round_loss", 0, Mode.GUN_FIGHT, 100, new int[]{2500});
+        frames("victory", 0, Mode.DEATHMATCH, 160, new int[]{2500});
+        frames("defeat", 0, Mode.DEATHMATCH, 160, new int[]{2500});
+        frames("draw", 0, Mode.GUN_FIGHT, 160, new int[]{2500});
+        frames("place", 2, Mode.FREE_FOR_ALL, 160, new int[]{2500});
+        step("clock back", 1, () -> { Overlay.clock = System::currentTimeMillis; Overlay.reset(); });
+    }
+
+    /** Freezes the overlay clock at the given ages of one banner and takes a picture of each. */
+    private void frames(String kind, int place, Mode mode, int duration, int[] ages) {
+        final long t0 = 1_000_000L;
+        for (int age : ages) {
+            step("frame " + kind + " " + age, 2, () -> {
+                CompoundTag t = banner(kind, place, mode);
+                t.putInt("duration", duration);
+                Overlay.clock = () -> t0;
+                Overlay.banner(t);
+                Overlay.clock = () -> t0 + age;
+            });
+            shot("30_" + kind + "_" + String.format("%04d", age), 2);
+        }
+    }
 
     private void burst(String prefix) {
         burst = prefix;
@@ -170,15 +209,17 @@ public final class UiTest {
         CompoundTag t = new CompoundTag();
         t.putString("kind", kind);
         t.putInt("place", place);
-        t.putString("reason", kind.equals("round_loss") ? "gwopvp.reason.eliminated" : "gwopvp.reason.time");
+        t.putString("reason", kind.startsWith("round") ? (kind.equals("round_win") ? "gwopvp.reason.defused" : "gwopvp.reason.eliminated")
+                : mode == Mode.DEATHMATCH ? "gwopvp.reason.score_limit" : "gwopvp.reason.time");
         ListTag a = new ListTag();
         a.add(StringTag.valueOf("ALPHA"));
         t.put("args", a);
-        t.putInt("duration", 60);
+        t.putInt("duration", 100);
         t.putInt("mode", mode.ordinal());
         t.putInt("round", 3);
-        t.putInt("left", mode == Mode.DEATHMATCH ? 48 : 2);
-        t.putInt("right", mode == Mode.DEATHMATCH ? 50 : 3);
+        boolean win = kind.equals("round_win") || kind.equals("victory") || kind.equals("switching_sides"), even = kind.equals("draw");
+        t.putInt("left", mode == Mode.DEATHMATCH ? (win ? 50 : 48) : win ? 2 : even ? 3 : 1);
+        t.putInt("right", mode == Mode.DEATHMATCH ? (win ? 43 : 50) : win ? 0 : 3);
         t.putInt("target", mode == Mode.DEATHMATCH ? 50 : mode == Mode.FREE_FOR_ALL ? 0 : 6);
         t.putString("leftName", "ALPHA");
         t.putString("rightName", "BRAVO");

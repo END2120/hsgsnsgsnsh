@@ -18,7 +18,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class ArenaData extends SavedData {
     public static final String SPAWN_LETTERS = "ABCDEF";
     public static final String OBJECTIVE_LETTERS = "AB";
-    public static final char LOBBY_SPAWN = 'L', ARENA_RESPAWN = 'R';
+    public static final char LOBBY_SPAWN = 'L', ARENA_RESPAWN = 'R', BOMB_START = 'B';
 
     /** A marker position. {@code yaw} is the direction players face when spawning there. */
     public record Marker(ResourceKey<Level> dim, BlockPos pos, float yaw) {
@@ -39,7 +39,7 @@ public final class ArenaData extends SavedData {
 
     public final Map<Character, Marker> spawns = new LinkedHashMap<>();
     public final Map<Character, Marker> objectives = new LinkedHashMap<>();
-    /** Single points: lobby spawn ('L') and arena respawn ('R'). */
+    /** Single points: lobby spawn ('L'), arena respawn ('R') and where the bomb lies at the start of a round ('B'). */
     public final Map<Character, Marker> points = new LinkedHashMap<>();
     /** Arena area corners '1' and '2' (XZ rectangle, any height). */
     public final Map<Character, Marker> arena = new LinkedHashMap<>();

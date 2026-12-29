@@ -523,24 +523,24 @@ public final class Game {
         }
     }
 
+    /**
+     * The bomb at the start of a round (and when it got lost): exactly on the bomb start marker if there is one,
+     * else a few blocks in front of the attackers' spawn.
+     */
     private void spawnBomb() {
-        ArenaData.Marker a = ArenaData.get(server).spawns.get('A');
-        ServerLevel level = a == null ? server.overworld() : server.getLevel(a.dim());
-        if (level == null) level = server.overworld();
-        Vec3 base = a == null ? Vec3.atBottomCenterOf(level.getSharedSpawnPos()) : Vec3.atBottomCenterOf(a.pos());
-        float yaw = a == null ? 0 : a.yaw();
-        // a few blocks in front of the spawn so nobody picks it up just by spawning
-        double dist = 2.0;
-        for (double d : new double[]{4.5, 4.0, 3.5, 3.0}) {
-            BlockPos at = BlockPos.containing(base.x - Mth.sin(yaw * Mth.DEG_TO_RAD) * d, base.y + 0.1, base.z + Mth.cos(yaw * Mth.DEG_TO_RAD) * d);
-            if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()
-                    && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()) {
-                dist = d;
-                break;
-            }
+        ArenaData data = ArenaData.get(server);
+        ArenaData.Marker set = data.points.get(ArenaData.BOMB_START);
+        ServerLevel level = set == null ? null : server.getLevel(set.dim());
+        Vec3 at;
+        if (level != null) {
+            at = Vec3.atBottomCenterOf(set.pos());
+        } else {
+            ArenaData.Marker a = data.spawns.get('A');
+            level = a == null ? server.overworld() : server.getLevel(a.dim());
+            if (level == null) level = server.overworld();
+            at = defaultBombSpot(level, a == null ? Vec3.atBottomCenterOf(level.getSharedSpawnPos()) : Vec3.atBottomCenterOf(a.pos()), a == null ? 0 : a.yaw());
         }
-        double dx = -Mth.sin(yaw * Mth.DEG_TO_RAD) * dist, dz = Mth.cos(yaw * Mth.DEG_TO_RAD) * dist;
-        ItemEntity e = new ItemEntity(level, base.x + dx, base.y + 0.3, base.z + dz, new ItemStack(GwoPvp.BOMB.get()));
+        ItemEntity e = new ItemEntity(level, at.x, at.y + 0.1, at.z, new ItemStack(GwoPvp.BOMB.get()));
         e.setDeltaMovement(Vec3.ZERO);
         e.setUnlimitedLifetime();
         e.setGlowingTag(true);
@@ -549,6 +549,29 @@ public final class Game {
         bomb = BombState.DROPPED;
         bombCarrier = null;
         dirty = true;
+    }
+
+    /**
+     * 3 to 4.5 blocks from the spawn, in front if possible, else turning to the sides: on the same floor (no ledges)
+     * with nothing between it and the spawn, so it never ends up behind a wall or a storey below.
+     */
+    private static Vec3 defaultBombSpot(ServerLevel level, Vec3 base, float yaw) {
+        for (int turn : new int[]{0, 45, -45, 90, -90, 135, -135, 180}) {
+            float a = (yaw + turn) * Mth.DEG_TO_RAD;
+            double dx = -Mth.sin(a), dz = Mth.cos(a);
+            for (double dist : new double[]{4.5, 4.0, 3.5, 3.0}) {
+                boolean ok = true;
+                for (double d = 0.5; d <= dist + 0.01 && ok; d += 0.5) {
+                    BlockPos p = BlockPos.containing(base.x + dx * d, base.y + 0.1, base.z + dz * d);
+                    ok = level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                            && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                            && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()
+                            && level.getFluidState(p).isEmpty();
+                }
+                if (ok) return new Vec3(base.x + dx * dist, base.y, base.z + dz * dist);
+            }
+        }
+        return base; // boxed in: right at the spawn
     }
 
     private void clearBomb() {

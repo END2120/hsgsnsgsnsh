@@ -3,22 +3,22 @@
     {
       "type": "ttf",
       "file": "gwopvp:roboto_condensed_bold.ttf",
-      "size": 12.0,
-      "oversample": 12.0,
+      "size": 10.549,
+      "oversample": 8.0,
       "shift": [
         0.0,
-        -0.5
+        1.6
       ],
       "skip": []
     },
     {
       "type": "ttf",
       "file": "gwopvp:noto_jp_regular.ttf",
-      "size": 10.0,
+      "size": 9.375,
       "oversample": 8.0,
       "shift": [
         0.0,
-        -0.9
+        1.6
       ],
       "skip": []
     },

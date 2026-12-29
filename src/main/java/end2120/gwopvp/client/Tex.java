@@ -41,6 +41,55 @@ public final class Tex {
         draw(g, name, EMBLEM_SIZES, cx - half, cy - half, half * 2, half * 2, 0xFFFFFF, alpha);
     }
 
+    /**
+     * Mode logo breaking up for a moment: 6 x 4 tiles, some slid sideways, some missing, some torn into colour stripes.
+     * seed picks the pattern (change it about 30 times a second), power 0..1 how many tiles are hit.
+     */
+    public static void emblemGlitch(GuiGraphics g, Mode mode, float cx, float cy, float r, float alpha, long seed, float power) {
+        String name = switch (mode) {
+            case SEARCH_AND_DESTROY -> "emblem_snd";
+            case FREE_FOR_ALL -> "emblem_ffa";
+            case GUN_FIGHT -> "emblem_gf";
+            default -> "emblem_tdm";
+        };
+        int size = 512;
+        float half = r / EMBLEM_R, u = half * 2 / size;
+        ResourceLocation tex = CACHE.computeIfAbsent(name + "_" + size,
+                k -> ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "textures/gui/" + k + ".png"));
+        java.util.Random rnd = new java.util.Random(seed * 0x9E3779B97F4A7C15L);
+        // tiles cover the diamond itself (the texture has a margin around it)
+        int d = Math.round(size * EMBLEM_R), m = (size - d) / 2, cols = 6, rows = 4;
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(cx - half, cy - half, 0);
+        g.pose().scale(u, u, 1f);
+        for (int row = 0; row < rows; row++) {
+            int y0 = m + d * row / rows, y1 = m + d * (row + 1) / rows;
+            int rowShift = rnd.nextFloat() < power * 0.45f ? (rnd.nextInt(5) - 2) * d / cols / 2 : 0;
+            for (int col = 0; col < cols; col++) {
+                int x0 = m + d * col / cols, x1 = m + d * (col + 1) / cols;
+                float roll = rnd.nextFloat();
+                int dx = rowShift + (rnd.nextFloat() < power * 0.4f ? (rnd.nextInt(3) - 1) * d / cols : 0);
+                boolean torn = rnd.nextFloat() < power * 0.22f;
+                if (roll < power * 0.16f) continue;
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
+                g.setColor(1f, 1f, 1f, alpha);
+                g.blit(tex, x0 + dx, y0, (float) x0, (float) y0, x1 - x0, y1 - y0, size, size);
+                g.setColor(1f, 1f, 1f, 1f);
+                if (torn && Math.abs((x0 + x1) / 2 - size / 2) + Math.abs((y0 + y1) / 2 - size / 2) < d / 2) {
+                    for (int x = x0; x < x1; x += 4) {
+                        int c = switch (rnd.nextInt(5)) { case 0 -> 0x9AE8FF; case 1 -> 0xFF5AA0; case 2 -> 0x101418; case 3 -> 0x7C6BFF; default -> 0; };
+                        if (c != 0) g.fill(x + dx, y0, x + dx + 2, y1, Draw.alpha(0xFF000000 | c, 0.55f * alpha));
+                    }
+                    g.flush();
+                }
+            }
+        }
+        g.pose().popPose();
+        RenderSystem.disableBlend();
+    }
+
     /** Square HUD icon (person, skull, bomb, site, defend) of the given size, tinted with rgb. */
     public static void icon(GuiGraphics g, String name, float x, float y, float size, int rgb, float alpha) {
         draw(g, "icon_" + name, ICON_SIZES, x, y, size, size, rgb, alpha);
@@ -55,7 +104,7 @@ public final class Tex {
         float half = r / SITE_R;
         icon(g, planted ? "site_planted" : "site", cx - half, cy - half, half * 2, 0xFFFFFF, alpha);
         float s = r / 8f;
-        Draw.text(g, Draw.hud(letter), cx, cy - 4.4f * s, 1.2f * s, Draw.alpha(0xFFFFFFFF, alpha), 0, false);
+        Draw.cap(g, Draw.hud(letter), cx, cy, 7f * s, Draw.alpha(0xFFFFFFFF, alpha), 0, false);
     }
 
     /** Defend marker: flat teal disc with the letter (r = radius). */
@@ -63,7 +112,7 @@ public final class Tex {
         float half = r / SITE_R;
         icon(g, "defend", cx - half, cy - half, half * 2, 0xFFFFFF, alpha);
         float s = r / 7f;
-        Draw.text(g, Draw.hud(letter), cx, cy - 4.4f * s, 1.15f * s, Draw.alpha(0xFFFFFFFF, alpha), 0, false);
+        Draw.cap(g, Draw.hud(letter), cx, cy, 6.8f * s, Draw.alpha(0xFFFFFFFF, alpha), 0, false);
     }
 
     /** One slanted score segment (w x h), tinted with argb. */

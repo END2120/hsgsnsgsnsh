@@ -50,6 +50,8 @@ public final class GwoPvpClient {
         Net.clientHandler = GwoPvpClient::handle;
         modBus.addListener(KeyBinds::register);
         modBus.addListener(GwoPvpClient::layers);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) ->
+                e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) m -> ResultFx.reset()));
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::tick);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::layerPre);
         NeoForge.EVENT_BUS.addListener(GwoPvpClient::nameTag);
@@ -185,6 +187,11 @@ public final class GwoPvpClient {
 
     // ------------------------------------------------------------------ vanilla layers
     private static void layerPre(RenderGuiLayerEvent.Pre e) {
+        // the result screen stands alone: hotbar, crosshair, chat ... are hidden under it
+        if (Overlay.bannerCovers() && !e.getName().getNamespace().equals(GwoPvp.MODID)) {
+            e.setCanceled(true);
+            return;
+        }
         if (ClientState.pvpOn() && ClientState.active && e.getName().equals(VanillaGuiLayers.TAB_LIST)) e.setCanceled(true);
     }
 

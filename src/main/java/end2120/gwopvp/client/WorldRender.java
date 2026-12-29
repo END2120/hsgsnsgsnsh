@@ -85,6 +85,24 @@ public final class WorldRender {
             }
         }
 
+        if (held == MarkerItem.Kind.BOMB_START) {
+            ArenaData.Marker m = ClientState.points.get(ArenaData.BOMB_START), a = ClientState.spawns.get('A');
+            VertexConsumer lines = buf.getBuffer(RenderType.lines());
+            ps.pushPose();
+            ps.translate(-c.x, -c.y, -c.z);
+            // the attackers' spawn as a reference
+            if (a != null && a.dim().equals(dim)) LevelRenderer.renderLineBox(ps, lines, new AABB(a.pos()).deflate(0.05), 0.3f, 0.9f, 1f, 1f);
+            if (m != null && m.dim().equals(dim)) {
+                LevelRenderer.renderLineBox(ps, lines, new AABB(m.pos()).deflate(0.05), 1f, 0.85f, 0.25f, 1f);
+                Vec3 b = Vec3.atBottomCenterOf(m.pos());
+                LevelRenderer.renderLineBox(ps, lines, new AABB(b.x - 0.25, b.y, b.z - 0.18, b.x + 0.25, b.y + 0.3, b.z + 0.18), 1f, 0.85f, 0.25f, 1f);
+            }
+            ps.popPose();
+            buf.endBatch(RenderType.lines());
+            if (a != null && a.dim().equals(dim)) label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(a.pos()).add(0, 1.6, 0), "SPAWN A", 0x4FE3F0, 1f);
+            if (m != null && m.dim().equals(dim)) label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(m.pos()).add(0, 1.3, 0), "BOMB", 0xFFD84A, 1f);
+        }
+
         if (held == MarkerItem.Kind.ARENA_AREA) arenaArea(ps, cam, buf, mc, dim);
 
         if (held == MarkerItem.Kind.OBJECTIVE || snd) {

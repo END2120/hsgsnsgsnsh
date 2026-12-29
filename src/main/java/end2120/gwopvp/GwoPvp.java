@@ -31,6 +31,8 @@ public final class GwoPvp {
             p -> new MarkerItem(p, MarkerItem.Kind.ARENA_AREA), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
     public static final DeferredItem<MarkerItem> ARENA_RESPAWN_MARKER = ITEMS.registerItem("arena_respawn_marker",
             p -> new MarkerItem(p, MarkerItem.Kind.ARENA_RESPAWN), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+    public static final DeferredItem<MarkerItem> BOMB_START_MARKER = ITEMS.registerItem("bomb_start_marker",
+            p -> new MarkerItem(p, MarkerItem.Kind.BOMB_START), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
     public static final DeferredItem<Item> BOMB = ITEMS.registerItem("bomb",
             Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
@@ -46,6 +48,7 @@ public final class GwoPvp {
         if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES || e.getTabKey() == CreativeModeTabs.OP_BLOCKS) {
             e.accept(SPAWN_MARKER.get());
             e.accept(OBJECTIVE_MARKER.get());
+            e.accept(BOMB_START_MARKER.get());
             e.accept(LOBBY_SPAWN_MARKER.get());
             e.accept(ARENA_AREA_MARKER.get());
             e.accept(ARENA_RESPAWN_MARKER.get());

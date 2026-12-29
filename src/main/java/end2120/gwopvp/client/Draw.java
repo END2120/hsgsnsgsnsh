@@ -15,13 +15,17 @@ public final class Draw {
 
     /** Geometric bold (Montserrat Bold + Japanese subset): mode names, screen titles. */
     public static final ResourceLocation TITLE = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "title");
-    /** Heavy geometric (Montserrat Black): ROUND WIN / VICTORY banners. */
+    /** Wide heavy grotesque (Saira): ROUND WIN / VICTORY banners. */
     public static final ResourceLocation BANNER = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "banner");
     /** Condensed semibold (Roboto Condensed): HUD labels and timers. */
     public static final ResourceLocation HUD = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "hud");
     /** Condensed medium (Roboto Condensed): sentences such as the mode description. */
     public static final ResourceLocation BODY = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "body");
-    /** Thin condensed numerals for the big result scores (Roboto Condensed Regular). */
+    /** Narrow label (Saira condensed): team names on the result screen. */
+    public static final ResourceLocation LABEL = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "label");
+    /** Slightly wider label (Saira): the reason line on the result screen. */
+    public static final ResourceLocation CAPTION = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "caption");
+    /** Tall square numerals with a slashed zero (Teko): the big result scores. */
     public static final ResourceLocation SCORE = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "score");
     /** Condensed bold numerals (Roboto Condensed Bold). */
     public static final ResourceLocation NUM = ResourceLocation.fromNamespaceAndPath(GwoPvp.MODID, "num");
@@ -37,6 +41,53 @@ public final class Draw {
     public static Component num(String s) { return Component.literal(s).withStyle(st -> st.withFont(NUM)); }
 
     public static Component score(String s) { return Component.literal(s).withStyle(st -> st.withFont(SCORE)); }
+
+    public static Component label(String s) { return Component.literal(s).withStyle(st -> st.withFont(LABEL)); }
+
+    public static Component caption(String s) { return Component.literal(s).withStyle(st -> st.withFont(CAPTION)); }
+
+    /** Capital height at scale 1 of our fonts; keep in step with assets/gwopvp/font/*.json. */
+    private static float capHeight(ResourceLocation font) {
+        if (font.equals(HUD) || font.equals(BODY)) return 6.1f;
+        if (font.equals(TITLE)) return 6.6f;
+        if (font.equals(NUM)) return 7.5f;
+        return 7f;
+    }
+
+    /** Baseline below the text's y at scale 1 (Minecraft puts it at 7, plus the font's shift). */
+    private static float baseline(ResourceLocation font) {
+        return font.equals(TITLE) ? 7.6f : font.equals(NUM) ? 8.6f : 7f;
+    }
+
+    /** Scale that gives the text the wanted capital height. */
+    public static float capScale(Component c, float cap) {
+        return cap / capHeight(c.getStyle().getFont());
+    }
+
+    /**
+     * Text placed by its capitals: cap = height of a capital letter, midY = the middle of the capitals.
+     * Use this instead of guessing offsets; it is exact for every font and scale.
+     */
+    public static void cap(GuiGraphics g, Component c, float x, float midY, float cap, int color, int align, boolean shadow) {
+        ResourceLocation f = c.getStyle().getFont();
+        float s = cap / capHeight(f);
+        text(g, c, x, midY - (baseline(f) - capHeight(f) / 2f) * s, s, color, align, shadow);
+    }
+
+    /** Width of the text when drawn with the given capital height. */
+    public static float capWidth(Component c, float cap) {
+        return width(c) * capScale(c, cap);
+    }
+
+    /** Horizontal hairline that is solid at x0 and fades out towards x1. */
+    public static void fadeLine(GuiGraphics g, float x0, float x1, float y, float thick, int color) {
+        int n = 16;
+        for (int i = 0; i < n; i++) {
+            float a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n;
+            float k = 1f - (i + 0.5f) / n;
+            line(g, Math.min(a, b), y, Math.max(a, b), y, thick, alpha(color, k));
+        }
+    }
 
     public static Font font() { return Minecraft.getInstance().font; }
 
@@ -140,14 +191,13 @@ public final class Draw {
         }
     }
 
-    /** Flat thin segments (result screen), evenly spaced, 2 px tall. */
-    public static void flatSegments(GuiGraphics g, float x, float y, float width, int count, int filled, boolean fromRight, int on, int off) {
+    /** Flat thin segments (result screen), evenly spaced, filling from the left. */
+    public static void flatSegments(GuiGraphics g, float x, float y, float width, float height, int count, int filled, int on, int off) {
         if (count <= 0) return;
-        float gap = count <= 12 ? 2.5f : 1f, seg = (width - gap * (count - 1)) / count;
+        float gap = count <= 1 ? 0 : Math.min(0.75f, width / count * 0.12f), seg = (width - gap * (count - 1)) / count;
         for (int i = 0; i < count; i++) {
-            int idx = fromRight ? count - 1 - i : i;
             float sx = x + i * (seg + gap);
-            fillF(g, sx, y, sx + seg, y + 2, idx < filled ? on : off);
+            fillF(g, sx, y, sx + seg, y + height, i < filled ? on : off);
         }
     }
 

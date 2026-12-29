@@ -34,7 +34,8 @@ public final class MarkerItem extends Item {
         OBJECTIVE(ArenaData.OBJECTIVE_LETTERS, "gwopvp.marker.objective"),
         LOBBY_SPAWN("L", "gwopvp.marker.lobby_spawn"),
         ARENA_AREA("12", "gwopvp.marker.arena_corner"),
-        ARENA_RESPAWN("R", "gwopvp.marker.arena_respawn");
+        ARENA_RESPAWN("R", "gwopvp.marker.arena_respawn"),
+        BOMB_START("B", "gwopvp.marker.bomb_start");
 
         public final String letters;
         public final String labelKey;
@@ -84,6 +85,7 @@ public final class MarkerItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        if (kind == Kind.BOMB_START) lines.add(Component.translatable("item.gwopvp.bomb_start_marker.tip").withStyle(ChatFormatting.GOLD));
         if (kind == Kind.ARENA_AREA) lines.add(Component.translatable("item.gwopvp.arena_area_marker.tip").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("item.gwopvp.marker.tip1").withStyle(ChatFormatting.GRAY));
         if (letters().length() > 1) lines.add(Component.translatable("item.gwopvp.marker.tip2").withStyle(ChatFormatting.GRAY));

@@ -210,5 +210,8 @@
   "gwopvp.bot.difficulty.veteran": "ベテラン",
   "gwopvp.msg.bots": "Bot - %s: %s体(%s)、%s: %s体(%s)",
   "gwopvp.msg.bots_need_pvp": "PvPがオフのため、BotはPvPをオンにしたときに参加します。",
-  "gwopvp.msg.bot_bad_difficulty": "難易度は easy / normal / hard / veteran のどれかで指定してください。"
+  "gwopvp.msg.bot_bad_difficulty": "難易度は easy / normal / hard / veteran のどれかで指定してください。",
+  "item.gwopvp.bomb_start_marker": "ボム開始位置マーカー",
+  "gwopvp.marker.bomb_start": "ボムの開始位置",
+  "item.gwopvp.bomb_start_marker.tip": "サーチアンドデストロイのラウンド開始時にボムを置く場所"
 }

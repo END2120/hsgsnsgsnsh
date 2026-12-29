@@ -23,7 +23,7 @@ public final class Hud {
     public static void render(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (!ClientState.pvpOn() || !ClientState.active || mc.options.hideGui || mc.player == null) return;
-        if (ClientState.phase == ClientState.PHASE_TEAM_SELECT) return;
+        if (ClientState.phase == ClientState.PHASE_TEAM_SELECT || Overlay.bannerCovers()) return;
         if (ClientState.mode == Mode.SEARCH_AND_DESTROY) waypoints(g, mc);
         statusPanel(g);
         if (ClientState.mode == Mode.SEARCH_AND_DESTROY || ClientState.mode == Mode.GUN_FIGHT) topCenter(g);
@@ -56,32 +56,33 @@ public final class Hud {
         }
         int statusColor = mine > theirs ? CYAN : mine < theirs ? RED : WHITE;
         // two rows like the reference: [my score] status / bar, [their score] clock / bar; round under them
-        float ns = 1.2f;
+        float numCap = 8.6f, textCap = 6.2f;
         Component mc = Draw.num(String.valueOf(mine)), tc = Draw.num(String.valueOf(theirs));
-        float col = x + Math.max(9, Math.max(Draw.width(mc), Draw.width(tc))) * ns + 8;
+        float col = x + Math.max(10, Math.max(Draw.capWidth(mc, numCap), Draw.capWidth(tc, numCap))) + 7;
         float barW = 50;
         boolean rounds = mode.rounds() && mode != Mode.FREE_FOR_ALL;
-        Draw.text(g, mc, x, y, ns, WHITE, -1, true);
-        Draw.text(g, Draw.hud(status.toUpperCase(Locale.ROOT)), col, y + 3.2f, 1f, statusColor, -1, true);
+        // the number and its label share one middle line
+        Draw.cap(g, mc, x, y + 6, numCap, WHITE, -1, true);
+        Draw.cap(g, Draw.hud(status.toUpperCase(Locale.ROOT)), col, y + 6, textCap, statusColor, -1, true);
         if (rounds) Draw.segments(g, x, y + 14, barW, Math.max(1, target), mine, false, CYAN, 0x664FE3F0);
         else Draw.bar(g, x, y + 15, x + barW, mine / (float) Math.max(1, target), CYAN, false);
         int y2 = y + 21;
         int timeColor = ClientState.bomb == ClientState.BOMB_PLANTED ? RED : WHITE;
-        Draw.text(g, tc, x, y2, ns, WHITE, -1, true);
-        Draw.text(g, Draw.hud(clockText(false)), col, y2 + 3.2f, 1f, timeColor, -1, true);
+        Draw.cap(g, tc, x, y2 + 6, numCap, WHITE, -1, true);
+        Draw.cap(g, Draw.hud(clockText(false)), col, y2 + 6, textCap, timeColor, -1, true);
         if (rounds) Draw.segments(g, x, y2 + 14, barW, Math.max(1, target), theirs, false, RED, 0x66FF4A4A);
         else Draw.bar(g, x, y2 + 15, x + barW, theirs / (float) Math.max(1, target), RED, false);
         int ly = y2 + 21;
         if (rounds) {
             String r = Component.translatable("gwopvp.hud.round", ClientState.round).getString().toUpperCase(Locale.ROOT);
-            Draw.text(g, Draw.hud(r), x, ly, 0.85f, GREY, -1, true);
+            Draw.cap(g, Draw.hud(r), x, ly + 3.5f, 5.4f, GREY, -1, true);
             ly += 9;
         }
         if (ClientState.boost > 0) {
-            Draw.text(g, Draw.hud(Component.translatable("gwopvp.hud.boost", ClientState.boost / 20).getString()), x, ly, 0.85f, CYAN, -1, true);
+            Draw.cap(g, Draw.hud(Component.translatable("gwopvp.hud.boost", ClientState.boost / 20).getString()), x, ly + 3.5f, 5.4f, CYAN, -1, true);
             ly += 10;
         }
-        if (ClientState.myTeam < 0) Draw.text(g, Draw.hud(Overlay.tr("gwopvp.hud.spectating")), x, ly, 0.85f, GREY, -1, true);
+        if (ClientState.myTeam < 0) Draw.cap(g, Draw.hud(Overlay.tr("gwopvp.hud.spectating")), x, ly + 3.5f, 5.4f, GREY, -1, true);
     }
 
     /** m:ss, or m:ss.t for the bomb / last minute (like "DEFUSE: 0:24.6"). */
@@ -129,8 +130,8 @@ public final class Hud {
         float ih = 9, iw = Draw.iconWidth(ih), step = iw + 3.5f, centre = 9;
         int perSide = Math.max(1, Math.max(total[0], total[1]));
         float half = centre + 5 + perSide * step;
-        float bw = Math.max(half, Draw.width(lc) / 2f + 10) * 2 + 60;
-        Tex.band(g, cx - bw / 2f, y - 7, bw, 36, 1f);
+        float bw = Math.max(half, Draw.capWidth(lc, 6.2f) / 2f + 10) * 2 + 70;
+        Tex.band(g, cx - bw / 2f, y - 13, bw, 46, 0.85f); // soft band whose middle is between the icons and the clock
         // own team to the left, enemies to the right; fallen players (skulls) nearest the centre, as in the reference
         for (int side = 0; side < 2; side++) {
             int team = side == 0 ? my : 1 - my;
@@ -143,13 +144,13 @@ public final class Hud {
         }
         // centre: bomb case, the armed site, or the Gunfight round
         if (!snd) {
-            Draw.text(g, Draw.num(String.valueOf(ClientState.round)), cx, y - 1f, 1f, WHITE, 0, true);
+            Draw.cap(g, Draw.num(String.valueOf(ClientState.round)), cx, y + ih / 2f, 8f, WHITE, 0, true);
         } else if (planted && ClientState.site != 0) {
             Tex.site(g, cx, y + 4.5f, 7.5f, String.valueOf(ClientState.site), 1f, true);
         } else {
             Tex.icon(g, "bomb", cx - 6.5f, y - 2f, 13, ClientState.iCarryBomb() ? YELLOW & 0xFFFFFF : 0xE6ECF0, 1f);
         }
-        Draw.text(g, lc, cx, y + 14, 1f, color, 0, true);
+        Draw.cap(g, lc, cx, y + 16.5f, 6.2f, color, 0, true);
         // bomb carrier info under the panel
         if (snd && !planted) {
             String carry = null;
@@ -159,7 +160,7 @@ public final class Hud {
                 carry = n != null ? Component.translatable("gwopvp.hud.carrier", n).getString()
                         : ClientState.bomb == ClientState.BOMB_DROPPED ? Overlay.tr("gwopvp.hud.bomb_dropped") : null;
             }
-            if (carry != null) Draw.text(g, Draw.hud(carry.toUpperCase(Locale.ROOT)), cx, y + 25, 0.9f, YELLOW, 0, true);
+            if (carry != null) Draw.cap(g, Draw.hud(carry.toUpperCase(Locale.ROOT)), cx, y + 27.5f, 5.8f, YELLOW, 0, true);
         }
     }
 
@@ -191,13 +192,13 @@ public final class Hud {
             }
             int dist = (int) Math.round(Projection.distance(pos));
             if (s[2] > 0) {
-                Draw.text(g, Draw.hud(Overlay.tr(label).toUpperCase(Locale.ROOT)), x, y - 18, 0.9f, 0xFFF4F4F4, 0, true);
-                Draw.text(g, Draw.hud(dist + "m"), x, y + 10, 0.85f, 0xFFF0F0F0, 0, true);
+                Draw.cap(g, Draw.hud(Overlay.tr(label).toUpperCase(Locale.ROOT)), x, y - 13f, 5.4f, 0xFFF4F4F4, 0, true);
+                Draw.cap(g, Draw.hud(dist + "m"), x, y + 13f, 5.2f, 0xFFF0F0F0, 0, true);
             } else {
                 // small arrow pointing outwards at the screen edge
                 float ang = (float) Math.atan2(y - h / 2f, x - w / 2f);
                 Draw.chevron(g, x + (float) Math.cos(ang) * 12, y + (float) Math.sin(ang) * 12, 3, ang, 1.2f, WHITE);
-                Draw.text(g, Draw.hud(dist + "m"), x, y + 10, 0.8f, 0xFFF0F0F0, 0, true);
+                Draw.cap(g, Draw.hud(dist + "m"), x, y + 13f, 5f, 0xFFF0F0F0, 0, true);
             }
         }
     }
@@ -211,10 +212,10 @@ public final class Hud {
                 Component head = Draw.hud(Overlay.tr(ClientState.round <= 1 ? "gwopvp.hud.match_starts" : "gwopvp.hud.round_starts")
                         .toUpperCase(Locale.ROOT) + ": ");
                 Component n = Draw.hud(String.valueOf(sec));
-                float s = 1.3f, tw = (Draw.width(head) + Draw.width(n)) * s;
-                float y = cy + 22;
-                Draw.text(g, head, cx - tw / 2, y, s, WHITE, -1, true);
-                Draw.text(g, n, cx - tw / 2 + Draw.width(head) * s, y, s, PINK, -1, true);
+                float cap = 7.6f, tw = Draw.capWidth(head, cap) + Draw.capWidth(n, cap);
+                float y = cy + 27;
+                Draw.cap(g, head, cx - tw / 2, y, cap, WHITE, -1, true);
+                Draw.cap(g, n, cx - tw / 2 + Draw.capWidth(head, cap), y, cap, PINK, -1, true);
             }
         }
         if (ClientState.action > 0) {
@@ -223,11 +224,11 @@ public final class Hud {
             float prog = ClientState.progress + (System.currentTimeMillis() - ClientState.receivedAt) / 50f / 200f;
             // as in the reference: the label, a long cyan bar on a dark track, and the cancel hint
             float bw = 110, y = cy + 20;
-            Draw.text(g, Draw.hud(label), cx, y, 1.1f, WHITE, 0, true);
+            Draw.cap(g, Draw.hud(label), cx, y + 5f, 6.8f, WHITE, 0, true);
             float by = Math.round(y + 12);
             Draw.fillF(g, cx - bw / 2, by, cx + bw / 2, by + 3, 0x90101418);
             Draw.fillF(g, cx - bw / 2, by, cx - bw / 2 + bw * Mth.clamp(prog, 0f, 1f), by + 3, 0xFF35D6F2);
-            Draw.text(g, Draw.hud(Overlay.tr("gwopvp.hud.jump_cancel")), cx, by + 6, 0.8f, 0xFFC8D0D6, 0, true);
+            Draw.cap(g, Draw.hud(Overlay.tr("gwopvp.hud.jump_cancel")), cx, by + 10f, 5.2f, 0xFFC8D0D6, 0, true);
         } else if (ClientState.phase == ClientState.PHASE_PLAYING && ClientState.mode == Mode.SEARCH_AND_DESTROY && mc.player != null) {
             String hint = null;
             if (ClientState.iCarryBomb() && nearObjective(mc)) hint = Component.translatable("gwopvp.hud.plant_hint", KeyBinds.interactName()).getString();
@@ -240,12 +241,12 @@ public final class Hud {
                 float hw = Draw.width(c) + 12;
                 int hy = Math.round(cy + 30);
                 g.fill(Math.round(cx - hw / 2), hy, Math.round(cx + hw / 2), hy + 13, 0x8C0E161D);
-                Draw.text(g, c, cx, hy + 3, 1f, WHITE, 0, false);
+                Draw.cap(g, c, cx, hy + 6.5f, 6.1f, WHITE, 0, false);
             }
         }
         if (ClientState.respawn > 0 && ClientState.myTeam >= 0) {
             int sec = (int) Math.ceil(ClientState.respawn / 20f);
-            Draw.text(g, Draw.hud(Component.translatable("gwopvp.hud.respawn", sec).getString().toUpperCase(Locale.ROOT)), cx, cy + 30, 1f, WHITE, 0, true);
+            Draw.cap(g, Draw.hud(Component.translatable("gwopvp.hud.respawn", sec).getString().toUpperCase(Locale.ROOT)), cx, cy + 34, 6.4f, WHITE, 0, true);
         }
     }
 
@@ -268,8 +269,8 @@ public final class Hud {
         // header: mode + clock
         g.fill(x0 - 4, y - 22, x0 + w + 4, y - 4, 0xD0101820);
         g.fill(x0 - 4, y - 5, x0 + w + 4, y - 4, CYAN);
-        Draw.text(g, Draw.title(Component.translatable(ClientState.mode.key()).getString().toUpperCase(Locale.ROOT)), x0 + 2, y - 18, 1f, WHITE, -1, false);
-        Draw.text(g, Draw.hud(clockText(false)), x0 + w - 2, y - 17, 1f, WHITE, 1, false);
+        Draw.cap(g, Draw.title(Component.translatable(ClientState.mode.key()).getString().toUpperCase(Locale.ROOT)), x0 + 2, y - 11, 7f, WHITE, -1, false);
+        Draw.cap(g, Draw.hud(clockText(false)), x0 + w - 2, y - 11, 6.1f, WHITE, 1, false);
         int[] cols = {w - 150, w - 112, w - 80, w - 50, w - 18};
         if (ClientState.mode == Mode.FREE_FOR_ALL) {
             y = section(g, x0, w, y, Overlay.tr("gwopvp.score.players"), -1, ffaRanking(), CYAN, cols, true);
@@ -284,7 +285,7 @@ public final class Hud {
             StringBuilder sb = new StringBuilder(Overlay.tr("gwopvp.score.spectators").toUpperCase(Locale.ROOT)).append(": ");
             for (int i = 0; i < spec.size(); i++) sb.append(i > 0 ? ", " : "").append(spec.get(i).name());
             g.fill(x0 - 4, y + 4, x0 + w + 4, y + 17, 0x90101820);
-            Draw.text(g, Draw.hud(sb.toString()), x0, y + 7, 0.85f, GREY, -1, false);
+            Draw.cap(g, Draw.hud(sb.toString()), x0, y + 10.5f, 5.4f, GREY, -1, false);
         }
     }
 
@@ -299,12 +300,13 @@ public final class Hud {
                                List<ClientState.Entry> list, int color, int[] cols, boolean ranks) {
         g.fill(x0 - 4, y, x0 + w + 4, y + 15, (color & 0x00FFFFFF) | 0x50000000);
         g.fill(x0 - 4, y, x0 - 1, y + 15, color);
-        Draw.text(g, Draw.hud(name.toUpperCase(Locale.ROOT)), x0 + 3, y + 4, 1f, WHITE, -1, false);
-        if (teamScore >= 0) Draw.text(g, Draw.num(String.valueOf(teamScore)), x0 + 12 + Draw.width(Draw.hud(name.toUpperCase(Locale.ROOT))), y + 2, 1.2f, color, -1, false);
+        Component nc = Draw.hud(name.toUpperCase(Locale.ROOT));
+        Draw.cap(g, nc, x0 + 3, y + 7.5f, 6.2f, WHITE, -1, false);
+        if (teamScore >= 0) Draw.cap(g, Draw.num(String.valueOf(teamScore)), x0 + 12 + Draw.capWidth(nc, 6.2f), y + 7.5f, 9f, color, -1, false);
         String[] labels = {"gwopvp.score.score", "gwopvp.score.kills", "gwopvp.score.deaths", "gwopvp.score.assists",
                 ClientState.mode == Mode.FREE_FOR_ALL ? "gwopvp.score.points" : "gwopvp.score.status"};
         for (int i = 0; i < labels.length; i++) {
-            Draw.text(g, Draw.hud(Overlay.tr(labels[i]).toUpperCase(Locale.ROOT)), x0 + cols[i], y + 4, 0.8f, 0xFFD0D8DE, 0, false);
+            Draw.cap(g, Draw.hud(Overlay.tr(labels[i]).toUpperCase(Locale.ROOT)), x0 + cols[i], y + 7.5f, 5f, 0xFFD0D8DE, 0, false);
         }
         y += 16;
         Minecraft mc = Minecraft.getInstance();
@@ -314,11 +316,11 @@ public final class Hud {
             g.fill(x0 - 4, y, x0 + w + 4, y + 13, me ? 0xB0305468 : (rank % 2 == 0 ? 0x90141C24 : 0x90101820));
             int nameColor = !e.online() ? 0xFF707070 : (e.alive() || ClientState.mode.respawn ? WHITE : 0xFF8A9298);
             String n = (ranks ? rank + "  " : "") + e.name() + (e.bomb() && (ClientState.amAttacker() || ClientState.myTeam < 0) ? "  [BOMB]" : "");
-            Draw.text(g, Draw.hud(n), x0 + 3, y + 3, 0.9f, nameColor, -1, false);
+            Draw.cap(g, Draw.hud(n), x0 + 3, y + 6.5f, 5.6f, nameColor, -1, false);
             String last = ClientState.mode == Mode.FREE_FOR_ALL ? String.valueOf(e.points())
                     : (ClientState.mode.respawn ? "" : (e.alive() ? "" : Overlay.tr("gwopvp.score.dead")));
             String[] vals = {String.valueOf(e.score()), String.valueOf(e.kills()), String.valueOf(e.deaths()), String.valueOf(e.assists()), last};
-            for (int i = 0; i < vals.length; i++) Draw.text(g, Draw.hud(vals[i].toUpperCase(Locale.ROOT)), x0 + cols[i], y + 3, 0.9f, WHITE, 0, false);
+            for (int i = 0; i < vals.length; i++) Draw.cap(g, Draw.hud(vals[i].toUpperCase(Locale.ROOT)), x0 + cols[i], y + 6.5f, 5.6f, WHITE, 0, false);
             y += 14;
             rank++;
         }

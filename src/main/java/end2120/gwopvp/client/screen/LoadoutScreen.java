@@ -204,10 +204,10 @@ public final class LoadoutScreen extends Screen {
         int x = gx0;
         Component tt = Draw.title((lobby ? Component.translatable("gwopvp.loadout.lobby_tag") : Component.translatable("gwopvp.loadout.tag"))
                 .getString().toUpperCase(Locale.ROOT));
-        Draw.text(g, tt, x, 9, 1.25f, WHITE, -1, false);
+        Draw.cap(g, tt, x, 15.5f, 8.2f, WHITE, -1, false);
         Component tw = Draw.hud(Component.translatable("gwopvp.loadout.tab_weapons", chosenWeapons.size(), maxWeapons).getString().toUpperCase(Locale.ROOT));
         Component tp = Draw.hud(Component.translatable("gwopvp.loadout.tab_perks", chosenPerks.size(), maxPerks).getString().toUpperCase(Locale.ROOT));
-        int ty = 11, tx = x + Math.round(Draw.width(tt) * 1.25f) + 14;
+        int ty = 11, tx = x + Math.round(Draw.capWidth(tt, 8.2f)) + 14;
         tabW = new int[]{tx, ty - 3, tx + Draw.width(tw) + 10, ty + 11};
         tx = tabW[2] + 4;
         tabP = new int[]{tx, ty - 3, tx + Draw.width(tp) + 10, ty + 11};
@@ -229,7 +229,7 @@ public final class LoadoutScreen extends Screen {
             int[] r = {cx, cy, cx + w, cy + 11};
             boolean sel = c.equals(category), hov = in(r, mx, my);
             g.fill(r[0], r[1], r[2], r[3], sel ? CYAN : (hov ? 0x60FFFFFF : 0x30FFFFFF));
-            Draw.text(g, label, r[0] + 5, r[1] + 2.5f, 0.7f, sel ? DARK : 0xFFD6DEE4, -1, false);
+            Draw.cap(g, label, r[0] + 5, r[1] + 5.5f, 4.4f, sel ? DARK : 0xFFD6DEE4, -1, false);
             chipRects.add(r);
             chipCats.add(c);
             cx += w + 4;
@@ -238,7 +238,7 @@ public final class LoadoutScreen extends Screen {
 
     private void tab(GuiGraphics g, int[] r, Component label, boolean active, int mx, int my, boolean enabled) {
         int color = !enabled ? 0xFF4A545C : active ? WHITE : (in(r, mx, my) ? 0xFFD6DEE4 : GREY);
-        Draw.text(g, label, r[0] + 5, r[1] + 3, 1f, color, -1, false);
+        Draw.cap(g, label, r[0] + 5, 15.5f, 6.1f, color, -1, false);
         if (active) g.fill(r[0], 24, r[2], 26, CYAN);
     }
 
@@ -282,7 +282,7 @@ public final class LoadoutScreen extends Screen {
         g.renderOutline(x0, y0, x1 - x0, y1 - y0, border);
         if (sel) g.fill(x0, y0, x0 + 2, y1, CYAN);
         // category tag
-        Draw.text(g, Draw.hud(tag), x0 + 5, y0 + 4, 0.6f, sel ? 0xFFBFEFF5 : GREY, -1, false);
+        Draw.cap(g, Draw.hud(tag), x0 + 5, y0 + 7f, 3.9f, sel ? 0xFFBFEFF5 : GREY, -1, false);
         // item, scaled to fit
         if (!icon.isEmpty()) {
             float s = Math.min((y1 - y0 - 24) / 16f, (x1 - x0) * 0.55f / 16f);
@@ -298,14 +298,14 @@ public final class LoadoutScreen extends Screen {
         }
         // name
         Component nc = Draw.hud(fit(name.toUpperCase(Locale.ROOT), (x1 - x0 - 10) / 0.85f));
-        Draw.text(g, nc, x0 + 5, y1 - 11, 0.85f, WHITE, -1, false);
+        Draw.cap(g, nc, x0 + 5, y1 - 7f, 5.2f, WHITE, -1, false);
         // slot badge
         if (sel) {
             String b = badgePrefix + (slot + 1);
             Component bc = Draw.hud(b);
             int bw = (int) (Draw.width(bc) * 0.8f) + 6;
             g.fill(x1 - bw - 3, y0 + 3, x1 - 3, y0 + 13, CYAN);
-            Draw.text(g, bc, x1 - bw, y0 + 4.5f, 0.8f, DARK, -1, false);
+            Draw.cap(g, bc, x1 - 3 - bw / 2f, y0 + 8f, 5f, DARK, 0, false);
         }
     }
 
@@ -320,7 +320,7 @@ public final class LoadoutScreen extends Screen {
         int x0 = px0, x1 = px1, y = 10;
         g.fill(x0, 6, x1, height - 34, 0x80080D12);
         g.fill(x0, 6, x1, 7, CYAN);
-        Draw.text(g, Draw.hud(Component.translatable("gwopvp.loadout.your_loadout").getString().toUpperCase(Locale.ROOT)), x0 + 6, y + 2, 0.8f, CYAN, -1, false);
+        Draw.cap(g, Draw.hud(Component.translatable("gwopvp.loadout.your_loadout").getString().toUpperCase(Locale.ROOT)), x0 + 6, y + 5f, 5f, CYAN, -1, false);
         y += 14;
         slotRects.clear();
         slotIds.clear();
@@ -342,9 +342,9 @@ public final class LoadoutScreen extends Screen {
             y += 6;
             g.fill(x0 + 6, y, x1 - 6, y + 1, 0x30FFFFFF);
             y += 5;
-            Draw.text(g, Draw.hud(catLabel(focus.category())), x0 + 6, y, 0.65f, GREY, -1, false);
+            Draw.cap(g, Draw.hud(catLabel(focus.category())), x0 + 6, y + 2.5f, 4.1f, GREY, -1, false);
             y += 8;
-            Draw.text(g, Draw.title(fit(focus.name().toUpperCase(Locale.ROOT), (x1 - x0 - 12) / 1.0f)), x0 + 6, y, 1f, WHITE, -1, false);
+            Draw.cap(g, Draw.title(fit(focus.name().toUpperCase(Locale.ROOT), (x1 - x0 - 12) / 1.0f)), x0 + 6, y + 5f, 6.6f, WHITE, -1, false);
             y += 13;
             y = stat(g, x0, x1, y, "gwopvp.loadout.stat_damage", focus.damage() / maxDamage, String.format(Locale.ROOT, "%.0f", focus.damage()));
             y = stat(g, x0, x1, y, "gwopvp.loadout.stat_rate", focus.rpm() / maxRpm, String.format(Locale.ROOT, "%.0f", focus.rpm()));
@@ -357,7 +357,7 @@ public final class LoadoutScreen extends Screen {
         int[] r = {x0 + 4, y, x1 - 4, y + 20};
         boolean hov = id != null && in(r, mx, my);
         g.fill(r[0], r[1], r[2], r[3], hov ? 0x60FF4A4A : 0x18FFFFFF);
-        Draw.text(g, Draw.hud(label.toUpperCase(Locale.ROOT)), r[0] + 4, y + 2, 0.6f, GREY, -1, false);
+        Draw.cap(g, Draw.hud(label.toUpperCase(Locale.ROOT)), r[0] + 4, y + 5f, 3.9f, GREY, -1, false);
         int tx = r[0] + 4;
         if (!icon.isEmpty()) {
             g.pose().pushPose();
@@ -369,7 +369,7 @@ public final class LoadoutScreen extends Screen {
             g.pose().popPose();
         }
         String v = value == null ? "- " + Component.translatable("gwopvp.loadout.empty").getString().toUpperCase(Locale.ROOT) + " -" : value.toUpperCase(Locale.ROOT);
-        Draw.text(g, Draw.hud(fit(v, (r[2] - r[0] - 30) / 0.85f)), tx, y + 10, 0.85f, value == null ? 0xFF5C6870 : WHITE, -1, false);
+        Draw.cap(g, Draw.hud(fit(v, (r[2] - r[0] - 30) / 0.85f)), tx, y + 13.5f, 5.2f, value == null ? 0xFF5C6870 : WHITE, -1, false);
         if (id != null) {
             slotRects.add(r);
             slotIds.add(id);
@@ -378,8 +378,8 @@ public final class LoadoutScreen extends Screen {
     }
 
     private int stat(GuiGraphics g, int x0, int x1, int y, String key, float frac, String value) {
-        Draw.text(g, Draw.hud(Component.translatable(key).getString().toUpperCase(Locale.ROOT)), x0 + 6, y, 0.65f, 0xFFD6DEE4, -1, false);
-        Draw.text(g, Draw.hud(value), x1 - 6, y, 0.65f, GREY, 1, false);
+        Draw.cap(g, Draw.hud(Component.translatable(key).getString().toUpperCase(Locale.ROOT)), x0 + 6, y + 3f, 4.1f, 0xFFD6DEE4, -1, false);
+        Draw.cap(g, Draw.hud(value), x1 - 6, y + 3f, 4.1f, GREY, 1, false);
         int by = y + 7, bx0 = x0 + 6, bx1 = x1 - 6;
         g.fill(bx0, by, bx1, by + 2, 0x30FFFFFF);
         g.fill(bx0, by, bx0 + (int) ((bx1 - bx0) * Mth.clamp(frac, 0f, 1f)), by + 2, CYAN);
@@ -393,20 +393,20 @@ public final class LoadoutScreen extends Screen {
             Weapon w = weapon(chosenWeapons.get(i));
             if (w != null) b.append(i > 0 ? "  /  " : "").append(i + 1).append(": ").append(w.name().toUpperCase(Locale.ROOT));
         }
-        Draw.text(g, Draw.hud(fit(b.toString(), (width - 24) / 0.8f)), gx0, height - 44, 0.8f, 0xFFBFEFF5, -1, false);
+        Draw.cap(g, Draw.hud(fit(b.toString(), (width - 24) / 0.8f)), gx0, height - 40, 5f, 0xFFBFEFF5, -1, false);
     }
 
     private void buttons(GuiGraphics g, int mx, int my) {
         boolean hovE = in(btnEquip, mx, my), hovB = in(btnBack, mx, my);
         g.fill(btnEquip[0], btnEquip[1], btnEquip[2], btnEquip[3], hovE ? 0xFF7CEEF6 : CYAN);
-        Draw.text(g, Draw.hud(Component.translatable(lobby ? "gwopvp.loadout.lobby_save" : "gwopvp.loadout.equip").getString().toUpperCase(Locale.ROOT)),
-                (btnEquip[0] + btnEquip[2]) / 2f, btnEquip[1] + 5, 1f, DARK, 0, false);
+        Draw.cap(g, Draw.hud(Component.translatable(lobby ? "gwopvp.loadout.lobby_save" : "gwopvp.loadout.equip").getString().toUpperCase(Locale.ROOT)),
+                (btnEquip[0] + btnEquip[2]) / 2f, (btnEquip[1] + btnEquip[3]) / 2f, 6.1f, DARK, 0, false);
         g.fill(btnBack[0], btnBack[1], btnBack[2], btnBack[3], hovB ? 0xC0303C48 : 0xA0182028);
         g.renderOutline(btnBack[0], btnBack[1], btnBack[2] - btnBack[0], btnBack[3] - btnBack[1], 0x50FFFFFF);
-        Draw.text(g, Draw.hud(Component.translatable("gwopvp.loadout.back").getString().toUpperCase(Locale.ROOT)),
-                (btnBack[0] + btnBack[2]) / 2f, btnBack[1] + 5, 1f, WHITE, 0, false);
+        Draw.cap(g, Draw.hud(Component.translatable("gwopvp.loadout.back").getString().toUpperCase(Locale.ROOT)),
+                (btnBack[0] + btnBack[2]) / 2f, (btnBack[1] + btnBack[3]) / 2f, 6.1f, WHITE, 0, false);
         String hint = lobby ? "gwopvp.loadout.lobby_hint" : (maxPerks <= 0 ? "gwopvp.loadout.no_perks" : "gwopvp.loadout.hint");
-        Draw.text(g, Draw.hud(fit(Component.translatable(hint).getString(), (btnBack[0] - gx0 - 8) / 0.7f)), gx0, height - 21, 0.7f, GREY, -1, false);
+        Draw.cap(g, Draw.hud(fit(Component.translatable(hint).getString(), (btnBack[0] - gx0 - 8) / 0.7f)), gx0, height - 17, 4.4f, GREY, -1, false);
     }
 
     // =====================================================================

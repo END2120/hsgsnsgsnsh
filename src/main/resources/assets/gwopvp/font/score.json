@@ -2,23 +2,23 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "gwopvp:roboto_condensed_regular.ttf",
-      "size": 12.0,
+      "file": "gwopvp:teko_score.ttf",
+      "size": 11.164,
       "oversample": 16.0,
       "shift": [
         0.0,
-        -0.5
+        0.0
       ],
       "skip": []
     },
     {
       "type": "ttf",
       "file": "gwopvp:noto_jp_regular.ttf",
-      "size": 10.0,
-      "oversample": 8.0,
+      "size": 8.75,
+      "oversample": 16.0,
       "shift": [
         0.0,
-        -0.9
+        0.0
       ],
       "skip": []
     },

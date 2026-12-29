@@ -49,7 +49,7 @@ public final class SettingsScreen extends Screen {
         built = false;
         numbers.clear();
         int rowW = Math.min(width - 20, 340);
-        list = new RowList(minecraft, width, height - 64, 28, 24, rowW);
+        list = new RowList(minecraft, width, height - 78, 28, 24, rowW);
 
         enabledButton = Button.builder(Component.empty(), b -> {
             s.enabled = !s.enabled;

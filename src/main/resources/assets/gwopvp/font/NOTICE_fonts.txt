@@ -1,5 +1,7 @@
 Fonts in this folder (SIL Open Font License 1.1, see the LICENSE_*_OFL.txt files):
-- montserrat_bold.ttf, montserrat_black.ttf: static instances of Montserrat (wght 700 / 900), Latin subset, renamed "GwoPvp Montserrat".
-- roboto_condensed_*.ttf: static instances of Roboto (wdth 75, wght 400 / 500 / 600 / 700), Latin subset, renamed "GwoPvp Roboto Condensed".
+- montserrat_bold.ttf: static instance of Montserrat (wght 700), Latin subset, renamed "GwoPvp Montserrat".
+- roboto_condensed_*.ttf: static instances of Roboto (wdth 75, wght 500 / 600 / 700), Latin subset, renamed "GwoPvp Roboto Condensed".
+- saira_title.ttf, saira_caption.ttf, saira_label.ttf: static instances of Saira with adjusted letter spacing, Latin subset, renamed "GwoPvp Saira".
+- teko_score.ttf: static instance of Teko with a slash added to the zero, Latin subset, renamed "GwoPvp Teko".
 - noto_jp_regular.ttf: Noto Sans CJK JP Regular (Japanese is always regular weight), subset to kana and the characters of the language files, renamed "GwoPvp JP Subset".
 Built with tools/make_fonts.py.
