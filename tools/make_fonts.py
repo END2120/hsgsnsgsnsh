@@ -1,7 +1,7 @@
 """Builds the mod's GUI fonts from OFL sources (Montserrat, Roboto, Noto Sans CJK JP).
 
 - static instances of the variable fonts (Montserrat Bold/Black, Roboto Condensed Medium/SemiBold/Bold)
-- Japanese fallbacks: Noto Sans CJK JP subset to kana + the characters used in the language files,
+- Japanese fallback: Noto Sans CJK JP Regular, subset to kana + the characters used in the language files,
   converted from CFF to TrueType outlines (Minecraft's stb_truetype loader)
 Every output is renamed ("GwoPvp ...") because it is a modified version (OFL 1.1).
 
@@ -118,9 +118,8 @@ if __name__ == '__main__':
         fn = 'roboto_condensed_%s.ttf' % st.lower()
         sizes[fn] = static(GF + 'roboto/Roboto[wdth,wght].ttf', {'wdth': 75, 'wght': w}, 'GwoPvp Roboto Condensed', st, fn)
     jp = japanese_chars()
-    for wf, st in (('NotoSansCJK-Medium.ttc', 'Medium'), ('NotoSansCJK-Bold.ttc', 'Bold'), ('NotoSansCJK-Black.ttc', 'Black')):
-        fn = 'noto_jp_%s.ttf' % st.lower()
-        sizes[fn] = noto(wf, 'GwoPvp JP Subset', st, fn, jp)
+    # Japanese is always regular weight (one file shared by every font id)
+    sizes['noto_jp_regular.ttf'] = noto('NotoSansCJK-Regular.ttc', 'GwoPvp JP Subset', 'Regular', 'noto_jp_regular.ttf', jp)
     for k, v in sizes.items():
         print('%-34s %7.1f KB' % (k, v / 1024))
     print('japanese chars:', len(jp))

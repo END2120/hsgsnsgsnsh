@@ -30,6 +30,9 @@ public final class PvpSettings {
     public String teamA = "ALPHA";
     public String teamB = "BRAVO";
     public boolean autoHeal = true;
+    /** Bots per team (FFA: both counts together) and their difficulty (BotDifficulty ordinal). */
+    public int botsA = 0, botsB = 0;
+    public int botDifficultyA = 1, botDifficultyB = 1;
 
     /** Pull every value into the range allowed for the current mode. */
     public void clamp() {
@@ -42,6 +45,10 @@ public final class PvpSettings {
         initialPlates = Mth.clamp(initialPlates, 0, 3);
         platesGiven = Mth.clamp(platesGiven, 0, 10);
         weaponCount = Mth.clamp(weaponCount, 1, 3);
+        botsA = Mth.clamp(botsA, 0, 6);
+        botsB = Mth.clamp(botsB, 0, 6);
+        botDifficultyA = Mth.clamp(botDifficultyA, 0, 3);
+        botDifficultyB = Mth.clamp(botDifficultyB, 0, 3);
         teamA = cleanName(teamA, "ALPHA");
         teamB = cleanName(teamB, "BRAVO");
     }
@@ -82,6 +89,10 @@ public final class PvpSettings {
         t.putString("teamA", teamA);
         t.putString("teamB", teamB);
         t.putBoolean("autoHeal", autoHeal);
+        t.putInt("botsA", botsA);
+        t.putInt("botsB", botsB);
+        t.putInt("botDifficultyA", botDifficultyA);
+        t.putInt("botDifficultyB", botDifficultyB);
         return t;
     }
 
@@ -112,6 +123,10 @@ public final class PvpSettings {
         if (t.contains("teamA")) s.teamA = t.getString("teamA");
         if (t.contains("teamB")) s.teamB = t.getString("teamB");
         if (t.contains("autoHeal")) s.autoHeal = t.getBoolean("autoHeal");
+        if (t.contains("botsA")) s.botsA = t.getInt("botsA");
+        if (t.contains("botsB")) s.botsB = t.getInt("botsB");
+        if (t.contains("botDifficultyA")) s.botDifficultyA = t.getInt("botDifficultyA");
+        if (t.contains("botDifficultyB")) s.botDifficultyB = t.getInt("botDifficultyB");
         s.clamp();
         return s;
     }

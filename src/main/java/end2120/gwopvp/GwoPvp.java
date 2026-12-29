@@ -18,6 +18,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @Mod(GwoPvp.MODID)
 public final class GwoPvp {
     public static final String MODID = "gwopvp";
+    public static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredItem<MarkerItem> SPAWN_MARKER = ITEMS.registerItem("spawn_marker",

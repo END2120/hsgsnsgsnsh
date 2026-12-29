@@ -201,5 +201,14 @@
   "gwopvp.loadout.equip": "装備",
   "gwopvp.loadout.back": "戻る",
   "gwopvp.loadout.hint": "カードをタップで装備、右のスロットをタップで外します。",
-  "subtitles.gwopvp.result_loss": "試合結果(敗北・引き分け)"
+  "subtitles.gwopvp.result_loss": "試合結果(敗北・引き分け)",
+  "gwopvp.settings.bots": "Bot数(%s)",
+  "gwopvp.settings.bot_difficulty": "Botの難易度(%s)",
+  "gwopvp.bot.difficulty.easy": "かんたん",
+  "gwopvp.bot.difficulty.normal": "ふつう",
+  "gwopvp.bot.difficulty.hard": "むずかしい",
+  "gwopvp.bot.difficulty.veteran": "ベテラン",
+  "gwopvp.msg.bots": "Bot - %s: %s体(%s)、%s: %s体(%s)",
+  "gwopvp.msg.bots_need_pvp": "PvPがオフのため、BotはPvPをオンにしたときに参加します。",
+  "gwopvp.msg.bot_bad_difficulty": "難易度は easy / normal / hard / veteran のどれかで指定してください。"
 }

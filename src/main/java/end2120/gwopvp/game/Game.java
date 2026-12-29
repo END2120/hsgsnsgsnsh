@@ -216,6 +216,7 @@ public final class Game {
             } else if (s.teamMode == TeamMode.FREE && gp.teamPicked) {
                 want = gp.team;
             }
+            if (want == -1) want = end2120.gwopvp.bot.Bots.preferredTeam(gp.id); // bots play for the team they were added to
             if (want == 2) {
                 gp.participant = false;
             } else if ((want == 0 || want == 1) && count[want] < cap) {
@@ -277,7 +278,7 @@ public final class Game {
         gp.team = team;
         gp.teamPicked = true;
         sendTeamChoice(true);
-        if (players.values().stream().allMatch(p -> p.teamPicked)) phaseLeft = Math.min(phaseLeft, 10);
+        if (players.values().stream().allMatch(p -> p.teamPicked || end2120.gwopvp.bot.Bots.isBot(p.id))) phaseLeft = Math.min(phaseLeft, 10);
     }
 
     // =====================================================================
@@ -616,6 +617,11 @@ public final class Game {
         bomb = BombState.DROPPED;
         bombCarrier = null;
         dirty = true;
+    }
+
+    /** Where the bomb lies when nobody carries it, else null. */
+    public Vec3 droppedBombPos() {
+        return bomb == BombState.DROPPED && bombEntity != null && bombEntity.isAlive() ? bombEntity.position() : null;
     }
 
     public boolean canPickUpBomb(ServerPlayer sp) {
@@ -1195,6 +1201,13 @@ public final class Game {
         if (phase == Phase.TEAM_SELECT) {
             sendTeamChoice(true);
             return;
+        }
+        if (end2120.gwopvp.bot.Bots.isBot(sp) && !gp.participant) {
+            // a bot added during a match joins in (players who join late watch)
+            int want = end2120.gwopvp.bot.Bots.preferredTeam(sp.getUUID());
+            gp.team = mode.teams ? (want == 0 || want == 1 ? want : 0) : 0;
+            gp.participant = true;
+            if (mode.teams) teamPresent[gp.team] = true;
         }
         gp.alive = false;
         sp.setGameMode(GameType.SPECTATOR);

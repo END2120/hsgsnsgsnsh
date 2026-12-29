@@ -39,6 +39,7 @@ public final class ServerNet {
                 data.setDirty();
                 if (was != s.enabled) applyEnabled(sp.server, s.enabled);
                 if (!wasLobby && s.lobby && s.enabled) end2120.gwopvp.game.Lobby.onEnabled(sp.server, sp);
+                end2120.gwopvp.bot.Bots.sync(sp.server);
                 sp.displayClientMessage(Component.translatable("gwopvp.msg.settings_saved"), true);
             }
             case "teamset_save" -> {

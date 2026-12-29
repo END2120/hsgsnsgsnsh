@@ -46,6 +46,7 @@ public final class ServerEvents {
     public static void started(ServerStartedEvent e) {
         Game.current = null;
         ArenaData data = ArenaData.get(e.getServer());
+        end2120.gwopvp.bot.Bots.sync(e.getServer());
         if (!data.savedRules.isEmpty()) {
             // the server stopped during a match: put the rules back
             Game.restoreRules(e.getServer(), data.savedRules);
@@ -56,6 +57,7 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void stopping(ServerStoppingEvent e) {
+        end2120.gwopvp.bot.Bots.removeAll(e.getServer()); // before the player list saves and disconnects everyone
         if (Game.current != null) Game.current.finish();
         Game.current = null;
         Lobby.clear();
@@ -65,6 +67,7 @@ public final class ServerEvents {
     public static void tick(ServerTickEvent.Post e) {
         if (Game.current != null && Game.current.server == e.getServer()) Game.current.tick();
         else if (Lobby.active(e.getServer())) Lobby.tick(e.getServer());
+        end2120.gwopvp.bot.Bots.tick(e.getServer());
     }
 
     // ------------------------------------------------------------ players
@@ -225,6 +228,7 @@ public final class ServerEvents {
     /** Infinite ammo in the lobby. */
     @SubscribeEvent
     public static void shot(GunShootEvent.Post e) {
+        end2120.gwopvp.bot.Bots.onShot(e.getPlayer());
         if (Game.current == null && e.getPlayer() != null && Lobby.active(e.getPlayer().server)) {
             Lobby.refill(e.getWeapon());
             // the event may carry a copy: also top up the gun actually in hand

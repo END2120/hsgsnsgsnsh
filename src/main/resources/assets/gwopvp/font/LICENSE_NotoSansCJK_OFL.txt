@@ -1,6 +1,6 @@
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
-noto_jp_*.ttf are modified versions (subset to the characters used by this mod, outlines converted to TrueType)
+noto_jp_regular.ttf is a modified version (subset to the characters used by this mod, outlines converted to TrueType)
 of Noto Sans CJK JP, renamed "GwoPvp JP Subset".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

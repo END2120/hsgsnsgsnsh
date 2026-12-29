@@ -201,5 +201,14 @@
   "gwopvp.loadout.equip": "Equip",
   "gwopvp.loadout.back": "Back",
   "gwopvp.loadout.hint": "Tap a card to equip it, tap a slot on the right to remove it.",
-  "subtitles.gwopvp.result_loss": "Match result (loss)"
+  "subtitles.gwopvp.result_loss": "Match result (loss)",
+  "gwopvp.settings.bots": "Bots (%s)",
+  "gwopvp.settings.bot_difficulty": "Bot difficulty (%s)",
+  "gwopvp.bot.difficulty.easy": "Easy",
+  "gwopvp.bot.difficulty.normal": "Normal",
+  "gwopvp.bot.difficulty.hard": "Hard",
+  "gwopvp.bot.difficulty.veteran": "Veteran",
+  "gwopvp.msg.bots": "Bots - %s: %s (%s), %s: %s (%s)",
+  "gwopvp.msg.bots_need_pvp": "PvP is off: the bots join when PvP is turned on.",
+  "gwopvp.msg.bot_bad_difficulty": "Difficulty must be easy, normal, hard or veteran."
 }

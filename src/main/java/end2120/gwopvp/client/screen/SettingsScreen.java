@@ -27,7 +27,7 @@ public final class SettingsScreen extends Screen {
     final List<String[]> perks = new ArrayList<>();   // id, translation key
     private RowList list;
     private final List<NumberControl> numbers = new ArrayList<>();
-    private Button enabledButton, lobbyButton, modeButton, teamModeButton, perkLimitButton, boostButton, healButton;
+    private Button enabledButton, lobbyButton, modeButton, teamModeButton, perkLimitButton, boostButton, healButton, botDiffA, botDiffB;
     private EditBox teamA, teamB;
 
     public SettingsScreen(CompoundTag t) {
@@ -124,6 +124,22 @@ public final class SettingsScreen extends Screen {
         }).build();
         list.add(Component.translatable("gwopvp.settings.auto_heal"), () -> s.mode != Mode.GUN_FIGHT, ONE, healButton);
 
+        // bots: count and difficulty for each team (free for all: both groups play, everyone against everyone)
+        number2(Component.translatable("gwopvp.settings.bots", s.teamA), () -> s.enabled, () -> 0, () -> 6, 1,
+                () -> s.botsA, v -> s.botsA = v, String::valueOf);
+        botDiffA = Button.builder(Component.empty(), b -> {
+            s.botDifficultyA = (s.botDifficultyA + 1) % 4;
+            refresh();
+        }).build();
+        list.add(Component.translatable("gwopvp.settings.bot_difficulty", s.teamA), () -> s.enabled && s.botsA > 0, ONE, botDiffA);
+        number2(Component.translatable("gwopvp.settings.bots", s.teamB), () -> s.enabled, () -> 0, () -> 6, 1,
+                () -> s.botsB, v -> s.botsB = v, String::valueOf);
+        botDiffB = Button.builder(Component.empty(), b -> {
+            s.botDifficultyB = (s.botDifficultyB + 1) % 4;
+            refresh();
+        }).build();
+        list.add(Component.translatable("gwopvp.settings.bot_difficulty", s.teamB), () -> s.enabled && s.botsB > 0, ONE, botDiffB);
+
         addRenderableWidget(list);
         int bw = 120;
         addRenderableWidget(Button.builder(Component.translatable("gwopvp.settings.save"), b -> save())
@@ -139,6 +155,23 @@ public final class SettingsScreen extends Screen {
         NumberControl n = new NumberControl(min, max, step, get, set, fmt);
         numbers.add(n);
         list.add(Component.translatable(key), enabled, TWO, n.slider, n.box);
+    }
+
+    private void number2(Component label, BooleanSupplier enabled, java.util.function.IntSupplier min, java.util.function.IntSupplier max,
+                         int step, java.util.function.IntSupplier get, java.util.function.IntConsumer set,
+                         java.util.function.IntFunction<String> fmt) {
+        NumberControl n = new NumberControl(min, max, step, get, v -> {
+            set.accept(v);
+            if (botDiffA != null) refreshBots();
+        }, fmt);
+        numbers.add(n);
+        list.add(label, enabled, TWO, n.slider, n.box);
+    }
+
+    private void refreshBots() {
+        botDiffA.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyA).key()));
+        botDiffB.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyB).key()));
+        list.refresh();
     }
 
     private static String time(int sec) {
@@ -161,6 +194,8 @@ public final class SettingsScreen extends Screen {
         perkLimitButton.setMessage(Component.translatable(s.perkLimit.key()));
         boostButton.setMessage(onOff(s.pointBoost));
         healButton.setMessage(onOff(s.autoHeal && s.mode != Mode.GUN_FIGHT));
+        botDiffA.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyA).key()));
+        botDiffB.setMessage(Component.translatable(end2120.gwopvp.bot.BotDifficulty.byOrdinal(s.botDifficultyB).key()));
         for (NumberControl n : numbers) n.sync();
         list.refresh();
     }

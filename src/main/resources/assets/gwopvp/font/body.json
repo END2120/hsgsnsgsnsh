@@ -13,7 +13,7 @@
     },
     {
       "type": "ttf",
-      "file": "gwopvp:noto_jp_medium.ttf",
+      "file": "gwopvp:noto_jp_regular.ttf",
       "size": 10.0,
       "oversample": 6.0,
       "shift": [

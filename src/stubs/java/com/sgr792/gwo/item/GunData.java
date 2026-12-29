@@ -12,6 +12,7 @@ public final class GunData {
     public static void setLoadedAmmoType(ItemStack s, ResourceLocation id) { throw new AssertionError(); }
     public static int capacity(ItemStack s) { throw new AssertionError(); }
     public static int ammo(ItemStack s) { throw new AssertionError(); }
+    public static String identityId(ItemStack s) { throw new AssertionError(); }
     public static void setAmmo(ItemStack s, int ammo) { throw new AssertionError(); }
     public static boolean dualWield(ItemStack s) { throw new AssertionError(); }
     public static void setDualAmmo(ItemStack s, int a, int b) { throw new AssertionError(); }
