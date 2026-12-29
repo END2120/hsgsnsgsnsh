@@ -47,6 +47,11 @@ public final class Overlay {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0f, volume));
     }
 
+    /** Kind of the banner last shown ("" if none): round_win, switching_sides, ... */
+    public static String bannerKind() {
+        return banner == null ? "" : banner.getString("kind");
+    }
+
     public static boolean bannerVisible() {
         return banner != null && System.currentTimeMillis() - bannerStart < banner.getInt("duration") * 50L;
     }

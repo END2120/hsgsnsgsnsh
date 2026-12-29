@@ -3,23 +3,27 @@ package com.sgr792.gwo.content;
 import java.util.Map;
 
 public final class GunDefinition {
-    public boolean isMeleeWeapon() { throw new AssertionError(); }
-    public int magazineSize() { throw new AssertionError(); }
-    public ModuleTree moduleTree() { throw new AssertionError(); }
-    public String creativeCategory() { throw new AssertionError(); }
-    public int creativeSort() { throw new AssertionError(); }
+    private final String category;
+
+    GunDefinition(String category) { this.category = category; }
+
+    public boolean isMeleeWeapon() { return category.equals("melee"); }
+    public int magazineSize() { return 30; }
+    public ModuleTree moduleTree() { return null; }
+    public String creativeCategory() { return category; }
+    public int creativeSort() { return 0; }
 
     public static final class ModuleTree {
-        public boolean enabled() { throw new AssertionError(); }
-        public Map<String, ModuleDefinition> modules() { throw new AssertionError(); }
+        public boolean enabled() { return false; }
+        public Map<String, ModuleDefinition> modules() { return Map.of(); }
     }
 
     public static final class ModuleDefinition {
-        public String id() { throw new AssertionError(); }
-        public String type() { throw new AssertionError(); }
-        public String slot() { throw new AssertionError(); }
-        public boolean defaultInstalled() { throw new AssertionError(); }
-        public boolean embedded() { throw new AssertionError(); }
-        public boolean creativeHidden() { throw new AssertionError(); }
+        public String id() { return ""; }
+        public String type() { return ""; }
+        public String slot() { return ""; }
+        public boolean defaultInstalled() { return false; }
+        public boolean embedded() { return false; }
+        public boolean creativeHidden() { return false; }
     }
 }

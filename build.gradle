@@ -15,17 +15,38 @@ sourceSets {
     // Signature-only copies of the GWO / GWO Infinite Ammo classes this mod calls.
     // They are compiled against but never packaged: the real mods provide them at runtime.
     stubs
+    // Drives a real client through the screens and takes screenshots (gradle runUitest); never packaged.
+    uitest
 }
 
 neoForge {
     version = '21.1.172'
     addModdingDependenciesTo(sourceSets.stubs)
-    runs { client { client() } }
-    mods { gwopvp { sourceSet sourceSets.main } }
+    addModdingDependenciesTo(sourceSets.uitest)
+    mods {
+        gwopvp { sourceSet sourceSets.main }
+        gwostub { sourceSet sourceSets.stubs }
+        uitest { sourceSet sourceSets.uitest }
+    }
+    runs {
+        client {
+            client()
+            loadedMods = [mods.gwopvp]
+        }
+        uitest {
+            client()
+            sourceSet = sourceSets.uitest
+            loadedMods = [mods.gwopvp, mods.gwostub, mods.uitest]
+            gameDirectory = project.file('run-uitest')
+            programArguments.addAll '--width', '1920', '--height', '1080', '--username', 'Player'
+        }
+    }
 }
 
 dependencies {
     compileOnly sourceSets.stubs.output
+    uitestImplementation sourceSets.main.output
+    uitestImplementation sourceSets.stubs.output
 }
 
 tasks.withType(JavaCompile).configureEach {

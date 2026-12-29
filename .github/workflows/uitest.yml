@@ -1,0 +1,42 @@
+# Runs a real client (software rendering) through the screens and stores the screenshots on the gwopvp-uitest branch.
+# Only for commits whose message contains [uitest].
+name: UI test
+on:
+  push:
+    branches: [gwopvp]
+permissions:
+  contents: write
+jobs:
+  uitest:
+    if: contains(github.event.head_commit.message, '[uitest]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Display
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils pngquant
+      - name: Run client
+        run: |
+          mkdir -p run-uitest
+          printf 'version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nguiScale:4\ntutorialStep:none\nrenderDistance:6\nsimulationDistance:5\nlang:ja_jp\nenableVsync:false\nmaxFps:60\ngraphicsMode:0\nao:false\nsoundCategory_master:0.0\n' > run-uitest/options.txt
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1920x1080x24" gradle runUitest --no-daemon > uitest.log 2>&1 || true
+          grep -n 'UITEST' uitest.log | tail -80
+      - name: Store screenshots
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cp run-uitest/shots/*.png out/ 2>/dev/null || true
+          (cd out && ls *.png >/dev/null 2>&1 && pngquant --force --ext .png 256 *.png || true)
+          tail -c 400000 uitest.log > out/uitest.log || true
+          cp run-uitest/crash-reports/*.txt out/ 2>/dev/null || true
+          cd out && git init -q -b gwopvp-uitest && git add -A
+          git -c user.name=uitest -c user.email=uitest@users.noreply.github.com commit -q -m "UI test of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" gwopvp-uitest

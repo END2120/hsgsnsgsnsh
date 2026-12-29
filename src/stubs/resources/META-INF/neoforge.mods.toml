@@ -1,0 +1,9 @@
+# Stand-in for the UI test run only; never packaged.
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "gwo"
+version = "1.1.2"
+displayName = "GWO stand-in (UI test)"

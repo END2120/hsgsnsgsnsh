@@ -1,0 +1,16 @@
+# Test driver for "gradle runUitest"; never packaged.
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "gwopvp_uitest"
+version = "1.0.0"
+displayName = "GWO PvP UI test"
+
+[[dependencies.gwopvp_uitest]]
+modId = "gwopvp"
+type = "required"
+versionRange = "[1.0.0,)"
+ordering = "AFTER"
+side = "CLIENT"
