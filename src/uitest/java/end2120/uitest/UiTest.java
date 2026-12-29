@@ -160,7 +160,8 @@ public final class UiTest {
         step("stop", 5, () -> server(s -> cmd(s, "gwopvp stop")));
         step("after stop", 60, () -> mc().setScreen(null));
         // without the marker and with a wall right in front of the spawn the bomb has to go to a free side
-        step("no marker", 5, () -> server(s -> {
+        when("match over", 600, () -> Game.current == null, () -> {});
+        step("no marker", 20, () -> server(s -> {
             ArenaData.get(s).points.remove(ArenaData.BOMB_START);
             end2120.gwopvp.item.MarkerItem.syncMarkers(s);
             cmd(s, "fill -2 -60 3 2 -58 3 stone");

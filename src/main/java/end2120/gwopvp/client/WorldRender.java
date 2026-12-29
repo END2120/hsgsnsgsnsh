@@ -198,12 +198,12 @@ public final class WorldRender {
         label(ps, cam, buf, font, at, text, rgb, size, null);
     }
 
-    /** Billboard text visible through walls; grows with distance so it stays readable. Optional small line below. */
+    /** Billboard text visible through walls; grows with distance so it stays readable, shrinks right in front of the eyes. Optional small line below. */
     private static void label(PoseStack ps, Camera cam, MultiBufferSource buf, Font font, Vec3 at, String text, int rgb, float size,
                               String below) {
         Vec3 c = cam.getPosition();
         double dist = at.distanceTo(c);
-        float scale = 0.03f * (float) Math.max(1.0, dist / 8.0);
+        float scale = 0.03f * (float) (dist < 4.5 ? Math.max(0.12, dist / 4.5) : Math.max(1.0, dist / 8.0));
         ps.pushPose();
         ps.translate(at.x - c.x, at.y - c.y, at.z - c.z);
         ps.mulPose(cam.rotation());
