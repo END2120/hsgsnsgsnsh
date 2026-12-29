@@ -138,24 +138,22 @@ DARK = rgba('1B3140')
 
 
 def emblem_base():
-    """Reference style: ice-blue rim, dark line, charcoal face with a thin inner line, red neon chevrons."""
+    """Reference style: ice-blue rim, dark line, charcoal face, red neon chevrons."""
     cv = Canvas(M, M / 2)
     outer = cv.mask(); cv.mpoly(outer, diamond(R))
     cv.shadow(outer, 0, 0.025, 12, 170)
-    cv.paint(outer, (rgba('EEF9FD'), rgba('93BCCB')))
+    cv.paint(outer, (rgba('F6FBFD'), rgba('83C6E8')))
     line = cv.mask(); cv.mpoly(line, diamond(R * 0.93))
     cv.paint(line, rgba('0E1317'))
     face = cv.mask(); cv.mpoly(face, diamond(R * 0.905))
-    cv.paint(face, (rgba('41494F'), rgba('1E2327')))
+    cv.paint(face, (rgba('4B565C'), rgba('2A3339')))
     # darker towards the corners (vignette on the face)
     vig = cv.mask(); cv.mellipse(vig, 0, 0, R * 0.55, R * 0.55)
     vig = ImageChops.subtract(face, vig.filter(ImageFilter.GaussianBlur(60 * SS)))
     cv.paint(vig, rgba('0E1114', 90))
-    inner = cv.mask(); cv.mline(inner, diamond(R * 0.85) + [diamond(R * 0.85)[0]], 0.006)
-    cv.paint(inner, rgba('A9D4E2', 80))
     # neon chevrons: glow, red tube, bright core
     tube = cv.mask(); core = cv.mask()
-    specs = [(-90, R * 0.70, R * 0.12), (90, R * 0.70, R * 0.19), (180, R * 0.70, R * 0.19), (0, R * 0.70, R * 0.19)]
+    specs = [(-90, R * 0.765, R * 0.155), (90, R * 0.765, R * 0.235), (180, R * 0.765, R * 0.235), (0, R * 0.765, R * 0.235)]
     for ang, d, size in specs:
         a = math.radians(ang)
         ax, ay = math.cos(a), math.sin(a)
@@ -164,14 +162,14 @@ def emblem_base():
         pts = [(tipx - ax * size + px * size, tipy - ay * size + py * size), (tipx, tipy),
                (tipx - ax * size - px * size, tipy - ay * size - py * size)]
         cv.mline(tube, pts, R * 0.062)
-        cv.mline(core, pts, R * 0.022)
-    cv.glow(tube, rgba('FF1E34', 230), 16, 1.4)
-    cv.paint(tube, rgba('E3142C'))
-    cv.paint(core.filter(ImageFilter.GaussianBlur(1.2 * SS)), rgba('FF9AA6'))
+        cv.mline(core, pts, R * 0.036)
+    cv.glow(tube, rgba('F01424', 235), 15, 1.5)
+    cv.paint(tube, rgba('F52A33'))
+    cv.paint(core.filter(ImageFilter.GaussianBlur(3 * SS)), rgba('FF6A62'))
     return cv
 
 
-ICON_FILL = (rgba('EAF9FF'), rgba('9FCFE0'))
+ICON_FILL = (rgba('EFFAFE'), rgba('86C8E8'))
 ICON_LINE = rgba('17232A')
 
 

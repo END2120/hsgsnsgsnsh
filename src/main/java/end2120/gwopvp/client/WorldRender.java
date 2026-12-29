@@ -99,8 +99,8 @@ public final class WorldRender {
             }
             ps.popPose();
             buf.endBatch(RenderType.lines());
-            if (a != null && a.dim().equals(dim)) label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(a.pos()).add(0, 1.6, 0), "SPAWN A", 0x4FE3F0, 1f);
-            if (m != null && m.dim().equals(dim)) label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(m.pos()).add(0, 1.3, 0), "BOMB", 0xFFD84A, 1f);
+            if (a != null && a.dim().equals(dim)) label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(a.pos()).add(0, 1.6, 0), "SPAWN A", 0x4FE3F0, 0.7f);
+            if (m != null && m.dim().equals(dim)) label(ps, cam, buf, mc.font, Vec3.atBottomCenterOf(m.pos()).add(0, 0.8, 0), "BOMB", 0xFFD84A, 1.3f);
         }
 
         if (held == MarkerItem.Kind.ARENA_AREA) arenaArea(ps, cam, buf, mc, dim);

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.neoforged.neoforge.client.NeoForgeRenderTypes;
 
 /** Fonts and small vector shapes for the CoD-style HUD. */
 public final class Draw {
@@ -76,31 +77,44 @@ public final class Draw {
 
     /** Width of the text when drawn with the given capital height. */
     public static float capWidth(Component c, float cap) {
-        return width(c) * capScale(c, cap);
+        return exactWidth(c) * capScale(c, cap);
     }
 
     /** Horizontal hairline that is solid at x0 and fades out towards x1. */
     public static void fadeLine(GuiGraphics g, float x0, float x1, float y, float thick, int color) {
-        int n = 16;
-        for (int i = 0; i < n; i++) {
-            float a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n;
-            float k = 1f - (i + 0.5f) / n;
-            line(g, Math.min(a, b), y, Math.max(a, b), y, thick, alpha(color, k));
-        }
+        // one quad with a colour gradient: pieces next to each other would show seams
+        float l = Math.min(x0, x1), r = Math.max(x0, x1), t = y - thick / 2f, b = y + thick / 2f;
+        int cl = x0 < x1 ? color : color & 0xFFFFFF, cr = x0 < x1 ? color & 0xFFFFFF : color;
+        org.joml.Matrix4f m = g.pose().last().pose();
+        com.mojang.blaze3d.vertex.VertexConsumer v = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        v.addVertex(m, l, t, 0).setColor(cl);
+        v.addVertex(m, l, b, 0).setColor(cl);
+        v.addVertex(m, r, b, 0).setColor(cr);
+        v.addVertex(m, r, t, 0).setColor(cr);
+        g.flush();
     }
 
     public static Font font() { return Minecraft.getInstance().font; }
 
     public static int width(Component c) { return font().width(c); }
 
+    /** Width without rounding up to whole pixels (the rounding shows on large text). */
+    public static float exactWidth(Component c) { return font().getSplitter().stringWidth(c); }
+
     /** Text at (x, y) scaled; align -1 left, 0 centre, 1 right. */
     public static void text(GuiGraphics g, Component c, float x, float y, float scale, int color, int align, boolean shadow) {
-        int w = font().width(c);
+        float w = exactWidth(c);
         float dx = align < 0 ? 0 : align == 0 ? -w * scale / 2f : -w * scale;
         g.pose().pushPose();
         g.pose().translate(x + dx, y, 0);
         g.pose().scale(scale, scale, 1f);
+        // smooth glyph edges at any size (the default nearest sampling makes slanted strokes jagged)
+        boolean before = NeoForgeRenderTypes.enableTextTextureLinearFiltering;
+        g.flush();
+        NeoForgeRenderTypes.enableTextTextureLinearFiltering = true;
         g.drawString(font(), c, 0, 0, color, shadow);
+        g.flush();
+        NeoForgeRenderTypes.enableTextTextureLinearFiltering = before;
         g.pose().popPose();
     }
 

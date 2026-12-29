@@ -1,4 +1,4 @@
-Fonts in this folder (SIL Open Font License 1.1, see the LICENSE_*_OFL.txt files):
+Fonts in assets/gwopvp/font (SIL Open Font License 1.1, see the LICENSE_*_OFL.txt files):
 - montserrat_bold.ttf: static instance of Montserrat (wght 700), Latin subset, renamed "GwoPvp Montserrat".
 - roboto_condensed_*.ttf: static instances of Roboto (wdth 75, wght 500 / 600 / 700), Latin subset, renamed "GwoPvp Roboto Condensed".
 - saira_title.ttf, saira_caption.ttf, saira_label.ttf: static instances of Saira with adjusted letter spacing, Latin subset, renamed "GwoPvp Saira".

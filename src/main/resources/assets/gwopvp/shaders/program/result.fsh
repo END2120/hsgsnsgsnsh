@@ -35,13 +35,13 @@ void main() {
     if (Grade > 0.5) {
         float y = 1.0 - texCoord.y; // 0 = top of the screen
         float luma = dot(c, vec3(0.299, 0.587, 0.114));
-        vec3 g = mix(vec3(luma), c, 0.30);
+        vec3 g = mix(vec3(luma), c, 0.25);
         float dark = smoothstep(0.02, 0.80, y);
-        g *= mix(1.02, 0.52, dark);
+        g *= mix(1.02, 0.46, dark);
         g += vec3(0.070) * (1.0 - smoothstep(0.0, 0.45, y));
         g += vec3(0.004, 0.018, 0.026) * dark;
         vec2 e = abs(texCoord - 0.5) * 2.0;
-        g *= 1.0 - 0.30 * smoothstep(0.75, 1.35, length(e)) * dark;
+        g *= 1.0 - 0.42 * smoothstep(0.70, 1.35, length(e)) * dark;
         // grid of about 360 cells per screen height
         float pitch = max(2.0, floor(InSize.y / 360.0 + 0.5));
         vec2 cell = mod(floor(gl_FragCoord.xy), pitch);

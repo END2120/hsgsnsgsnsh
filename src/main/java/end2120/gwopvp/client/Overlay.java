@@ -200,6 +200,11 @@ public final class Overlay {
     private static final int SCORE_CYAN = 0xFF21F4FF, SCORE_RED = 0xFFFF3A48, SCORE_SAND = 0xFFC4C5B3;
     private static final int NAME_CYAN = 0xFF38B6D2, NAME_RED = 0xFFD2323F;
 
+    /** True while the mode name is shown at the start of a round. */
+    public static boolean introVisible() {
+        return intro != null && clock.getAsLong() - introStart < INTRO_MS;
+    }
+
     /** True once the result screen covers the picture: the normal HUD is hidden then. */
     public static boolean bannerCovers() {
         return bannerVisible() && clock.getAsLong() - bannerStart >= PRE_MS;
@@ -255,6 +260,7 @@ public final class Overlay {
             case "place" -> { title = ordinal(place) + " " + tr("gwopvp.banner.place"); color = place <= 3 ? 0xE6FFD84A : 0xE6FF4A4A; glow = place <= 3 ? YELLOW : RED; }
             default -> { title = tr("gwopvp.banner.draw"); color = 0xE6FFD84A; glow = YELLOW; }
         }
+        title = title.toUpperCase(Locale.ROOT);
         // the winner's score is bright, the loser's dimmed; both sand-coloured when nobody won
         boolean won = kind.equals("round_win") || kind.equals("victory") || (kind.equals("place") && left >= right);
         boolean lost = kind.equals("round_loss") || kind.equals("defeat") || (kind.equals("place") && left < right);
@@ -266,8 +272,9 @@ public final class Overlay {
         float sa = out * clamp01(age / 100f);                 // scores fade in first
 
         // ---- scores: number, hairline fading outwards, team name, rounds won
-        float gap = 0.257f * h, nameGap = 0.250f * h;
-        float scoreCap = 0.113f * h, scoreMid = 0.597f * h, lineY = 0.6704f * h;
+        // the digits carry a side bearing of 4 % of their height
+        float scoreCap = 0.113f * h, gap = 0.257f * h - 0.04f * scoreCap, nameGap = 0.250f * h;
+        float scoreMid = 0.597f * h, lineY = 0.6704f * h;
         Draw.cap(g, Draw.score(String.valueOf(left)), cx - gap, scoreMid, scoreCap, Draw.alpha(leftColor, sa), 1, false);
         Draw.cap(g, Draw.score(String.valueOf(right)), cx + gap, scoreMid, scoreCap, Draw.alpha(rightColor, sa), -1, false);
         float lineEnd = Math.min(0.486f * h, w * 0.46f);

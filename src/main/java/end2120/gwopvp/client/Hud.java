@@ -25,8 +25,9 @@ public final class Hud {
         if (!ClientState.pvpOn() || !ClientState.active || mc.options.hideGui || mc.player == null) return;
         if (ClientState.phase == ClientState.PHASE_TEAM_SELECT || Overlay.bannerCovers()) return;
         if (ClientState.mode == Mode.SEARCH_AND_DESTROY) waypoints(g, mc);
-        statusPanel(g);
-        if (ClientState.mode == Mode.SEARCH_AND_DESTROY || ClientState.mode == Mode.GUN_FIGHT) topCenter(g);
+        boolean board = mc.options.keyPlayerList.isDown(); // the scoreboard takes the top of the screen
+        if (!board) statusPanel(g);
+        if (!board && (ClientState.mode == Mode.SEARCH_AND_DESTROY || ClientState.mode == Mode.GUN_FIGHT)) topCenter(g);
         Overlay.renderAliveCounter(g, mc);
         centerTexts(g, mc);
         Overlay.renderPopups(g, mc);
@@ -152,7 +153,7 @@ public final class Hud {
         }
         Draw.cap(g, lc, cx, y + 16.5f, 6.2f, color, 0, true);
         // bomb carrier info under the panel
-        if (snd && !planted) {
+        if (snd && !planted && !Overlay.introVisible()) {
             String carry = null;
             if (ClientState.iCarryBomb()) carry = Overlay.tr("gwopvp.hud.you_have_bomb");
             else if (ClientState.amAttacker()) {
@@ -298,7 +299,8 @@ public final class Hud {
 
     private static int section(GuiGraphics g, int x0, int w, int y, String name, int teamScore,
                                List<ClientState.Entry> list, int color, int[] cols, boolean ranks) {
-        g.fill(x0 - 4, y, x0 + w + 4, y + 15, (color & 0x00FFFFFF) | 0x50000000);
+        g.fill(x0 - 4, y, x0 + w + 4, y + 15, 0xC8101820);
+        g.fill(x0 - 4, y, x0 + w + 4, y + 15, (color & 0x00FFFFFF) | 0x48000000);
         g.fill(x0 - 4, y, x0 - 1, y + 15, color);
         Component nc = Draw.hud(name.toUpperCase(Locale.ROOT));
         Draw.cap(g, nc, x0 + 3, y + 7.5f, 6.2f, WHITE, -1, false);

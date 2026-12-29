@@ -101,6 +101,29 @@ def respace(font, tracking=0, space=None):
             font['hmtx'].metrics[g] = (max(0, adv + tracking), lsb)
 
 
+def wide_digits(font, ratio, stem=0.155, bearing=0.04):
+    """Widens the digits to ratio x cap height while keeping their stems; equal side bearings (all in cap heights)."""
+    gs = font.getGlyphSet()
+    cm = font.getBestCmap()
+    glyf = font['glyf']
+    cap = glyf[cm[ord('H')]].yMax
+    for ch in '0123456789':
+        name = cm[ord(ch)]
+        pen = TTGlyphPen(None)
+        gs[name].draw(DecomposeTo(gs, pen))
+        gl = pen.glyph()
+        gl.recalcBounds(glyf)
+        x0, x1 = gl.xMin, gl.xMax
+        extra = 0 if ch == '1' else max(0, ratio * cap - (x1 - x0))
+        a, b, off = x0 + stem * cap, x1 - stem * cap, bearing * cap - x0
+        for i, (x, y) in enumerate(gl.coordinates):
+            k = 0.0 if x <= a else 1.0 if x >= b else (x - a) / (b - a)
+            gl.coordinates[i] = (round(x + extra * k + off), y)
+        gl.recalcBounds(glyf)
+        glyf[name] = gl
+        font['hmtx'].metrics[name] = (round(gl.xMax + bearing * cap), gl.xMin)
+
+
 def slash_zero(font, thick=0.075):
     """Adds a diagonal stroke through the counter of the zero."""
     gs = font.getGlyphSet()
@@ -149,11 +172,13 @@ def DecomposeTo(gs, pen):
     return P(gs)
 
 
-def shaped(src, axes, family, style, out, tracking=0, space=None, zero=False):
+def shaped(src, axes, family, style, out, tracking=0, space=None, zero=False, digits=None):
     """Static instance with adjusted spacing (and a slashed zero)."""
     f = instancer.instantiateVariableFont(TTFont(src), axes)
     do_subset(f, LATIN)
     respace(f, tracking, space)
+    if digits:
+        wide_digits(f, digits)
     if zero:
         slash_zero(f)
     rename(f, family, style)
@@ -194,7 +219,7 @@ if __name__ == '__main__':
         sizes['saira_title.ttf'] = shaped(saira, {'wdth': 116, 'wght': 800}, 'GwoPvp Saira', 'Title', 'saira_title.ttf', tracking=-50, space=185)
         sizes['saira_caption.ttf'] = shaped(saira, {'wdth': 87, 'wght': 500}, 'GwoPvp Saira', 'Caption', 'saira_caption.ttf', tracking=14)
         sizes['saira_label.ttf'] = shaped(saira, {'wdth': 75, 'wght': 600}, 'GwoPvp Saira', 'Label', 'saira_label.ttf')
-        sizes['teko_score.ttf'] = shaped(GFREPO + 'teko/Teko[wght].ttf', {'wght': 420}, 'GwoPvp Teko', 'Score', 'teko_score.ttf', zero=True)
+        sizes['teko_score.ttf'] = shaped(GFREPO + 'teko/Teko[wght].ttf', {'wght': 420}, 'GwoPvp Teko', 'Score', 'teko_score.ttf', zero=True, digits=0.565)
     jp = japanese_chars()
     # Japanese is always regular weight (one file shared by every font id)
     sizes['noto_jp_regular.ttf'] = noto('NotoSansCJK-Regular.ttc', 'GwoPvp JP Subset', 'Regular', 'noto_jp_regular.ttf', jp)

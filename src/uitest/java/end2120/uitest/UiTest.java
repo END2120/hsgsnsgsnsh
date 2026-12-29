@@ -126,7 +126,16 @@ public final class UiTest {
         step("skip the wait", 1, () -> server(s -> { if (Game.current != null && Game.current.phase == Game.Phase.TEAM_SELECT) Game.current.phaseLeft = 5; }));
         when("countdown", 900, () -> Game.current != null && Game.current.phase == Game.Phase.COUNTDOWN, () -> mc().setScreen(null));
         shot("06_intro", 25);
-        shot("07_countdown", 110);
+        step("look at the bomb", 1, () -> {
+            for (net.minecraft.world.entity.Entity en : mc().level.entitiesForRendering())
+                LOG.info("UITEST client entity {} at {} item {}", en.getType().toShortString(), en.position(),
+                        en instanceof net.minecraft.world.entity.item.ItemEntity ie ? ie.getItem() : "-");
+            LOG.info("UITEST client player {} yaw {}", mc().player.position(), mc().player.getYRot());
+            mc().player.setYRot(31f);
+            mc().player.setXRot(15f);
+        });
+        shot("06b_bomb", 30);
+        shot("07_countdown", 70);
         when("playing", 900, () -> Game.current != null && Game.current.phase == Game.Phase.PLAYING, () -> server(UiTest::bombReport));
         shot("08_playing", 60);
         step("tab", 1, () -> mc().options.keyPlayerList.setDown(true));
@@ -175,7 +184,7 @@ public final class UiTest {
         step("clear hand", 1, () -> server(s -> { me(s).getInventory().clearContent(); cmd(s, "tp @s 0 -60 0 0 0"); }));
         step("settle", 20, () -> {});
         frames("round_win", 0, Mode.SEARCH_AND_DESTROY, 100, new int[]{70, 140, 170, 210, 380, 520, 900, 2500, 3300, 4200});
-        frames("switching_sides", 0, Mode.SEARCH_AND_DESTROY, 60, new int[]{160, 2500});
+        frames("switching_sides", 0, Mode.SEARCH_AND_DESTROY, 60, new int[]{160, 1200, 2500});
         frames("round_loss", 0, Mode.GUN_FIGHT, 100, new int[]{2500});
         frames("victory", 0, Mode.DEATHMATCH, 160, new int[]{2500});
         frames("defeat", 0, Mode.DEATHMATCH, 160, new int[]{2500});
@@ -261,7 +270,7 @@ public final class UiTest {
                 if (total > 20 * 60 * 7 + 40) mc().stop();
                 return;
             }
-            if (index >= steps.size()) return;
+            if (index >= steps.size() || pendingShot != null) return; // nothing changes until the picture is saved
             Step st = steps.get(index);
             waited++;
             if (waited < st.min()) return;
