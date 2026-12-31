@@ -1,0 +1,39 @@
+12-31 09:20:42.889  3736  3736 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 09:20:42.921  3736  3736 I AndroidRuntime: Using default boot image
+12-31 09:20:42.921  3736  3736 I AndroidRuntime: Leaving lock profiling enabled
+12-31 09:20:43.704  3736  3736 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 09:20:47.010  3736  3736 D AndroidRuntime: Shutting down VM
+12-31 09:20:49.157  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:49.679  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:51.243  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:51.744  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:51.821  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:53.372  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:54.923  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:56.462  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:58.017  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:20:59.581  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:01.165  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:02.700  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:04.154  4503  4503 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 09:21:04.161  4503  4503 I AndroidRuntime: Using default boot image
+12-31 09:21:04.161  4503  4503 I AndroidRuntime: Leaving lock profiling enabled
+12-31 09:21:04.202  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:04.996  4503  4503 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 09:21:05.882  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:06.950  4503  4503 D AndroidRuntime: Shutting down VM
+12-31 09:21:07.385  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:08.332  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:08.375  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:08.820  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:10.372  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:11.912  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:13.478  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:14.985  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:16.609  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:18.163  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:19.709  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:21.256  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:22.780  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:22.819  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
+12-31 09:21:23.024  3276  3956 I HallEffectBridge: root: Cannot run program "su": error=13, Permission denied
