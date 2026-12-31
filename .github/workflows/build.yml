@@ -1,119 +1,28 @@
 name: Hall Effect
-on:
-  push:
-    branches: [hall-effect]
-  workflow_dispatch:
-permissions:
-  contents: write
-concurrency:
-  group: hall-effect
-  cancel-in-progress: true
-
+on: { push: { branches: [hall-effect-26.4] }, workflow_dispatch: {} }
 jobs:
-  mod:
+  api:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v6
-        with: { gradle-version: 9.9.4, cache-read-only: false }
-      - name: Test the shared code
-        run: |
-          mkdir -p /tmp/common && javac -d /tmp/common $(find common -name '*.java')
-          java -cp /tmp/common end2120.halleffect.proto.CommonTest
-          java -cp /tmp/common end2120.halleffect.proto.BridgeTest
-      - name: Build the mod
+        with: { gradle-version: 9.9.4 }
+      - run: for i in 1 2 3; do gradle apiDump --no-daemon -q && exit 0; sleep 40; done; exit 1
         working-directory: mod
-        # Maven Central sometimes answers 429 to shared runners.
-        run: for i in 1 2 3 4; do gradle build --no-daemon && exit 0; sleep 45; done; exit 1
-      - name: Install a software renderer
-        run: sudo apt-get update -q && sudo apt-get install -yq xvfb libopenal1 libegl1 libgl1-mesa-dri mesa-vulkan-drivers libudev1 >/dev/null
-      - name: Play the game through the bridge
-        working-directory: mod
-        env:
-          SDL_VIDEO_FORCE_EGL: 1
-          ALSOFT_DRIVERS: 'null'
-          JAVA_TOOL_OPTIONS: -Dhall_effect.source=bridge -Dhall_effect.port=47399
-        run: timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon
-      - name: Keep the screenshots
-        if: always()
-        run: mkdir -p out/bridge && cp -r mod/build/run/clientGameTest/{screenshots,logs,crash-reports} out/bridge/ 2>/dev/null || true
-      - name: Plug a virtual PCMK 3 HE into the kernel
-        id: uhid
-        continue-on-error: true
+      - working-directory: mod
         run: |
-          sudo modprobe uhid || { sudo apt-get install -yq linux-modules-extra-$(uname -r) >/dev/null; sudo modprobe uhid; }
-          sudo modprobe hidraw || true
-          touch /tmp/travel && chmod 666 /tmp/travel
-          (sudo "$JAVA_HOME/bin/java" -cp /tmp/common end2120.halleffect.proto.UhidKeyboard /tmp/travel > /tmp/uhid.log 2>&1 &)
-          sleep 4; cat /tmp/uhid.log
-          ls -l /dev/hidraw*; cat /sys/class/hidraw/hidraw*/device/uevent
-          sudo chmod 666 /dev/hidraw*
-      - name: Play the game with the keyboard on USB and the newest Fabric API
-        if: steps.uhid.outcome == 'success'
-        working-directory: mod
-        env:
-          SDL_VIDEO_FORCE_EGL: 1
-          ALSOFT_DRIVERS: 'null'
-          JAVA_TOOL_OPTIONS: -Dhall_effect.source=sdl -Dhall_effect.control=/tmp/travel
-        run: rm -rf build/run && timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' gradle runClientGameTest --no-daemon -Pfabric_api_version=0.170.0+26.3
-      - name: Collect
-        if: always()
-        run: |
-          mkdir -p out/usb out/jar; cp -r mod/build/run/clientGameTest/{screenshots,logs,crash-reports} out/usb/ 2>/dev/null || true
-          cp mod/build/libs/*.jar out/jar/ || true; cp /tmp/uhid.log out/usb/ || true
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: mod, path: out }
-
-  bridge:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v6
-        with: { gradle-version: 8.11.1, cache-read-only: false }
-      - name: Build the app
-        working-directory: bridge
-        env: { BUILD_NUMBER: '${{ github.run_number }}' }
-        run: gradle assembleRelease assembleDebug --no-daemon
-      - name: Dex the virtual keyboard
-        run: |
-          mkdir -p /tmp/t out && javac --release 17 -d /tmp/t $(find common/src/end2120/halleffect/proto common/bridge -name '*.java') common/test/end2120/halleffect/proto/{FakeKeyboard,UhidKeyboard,PipeCheck}.java
-          D8=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/d8
-          $D8 --min-api 29 --output /tmp/test.zip $(find /tmp/t -name '*.class')
-          cp bridge/app/build/outputs/apk/release/*.apk bridge/app/build/outputs/apk/debug/*.apk out/
-      - name: Allow the emulator to use KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Try the app on Android
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash bridge/try.sh
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: bridge, path: out }
-
-  # This branch is how finished files get out of the build; it only ever holds the last run.
-  publish:
-    needs: [mod, bridge]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v8
-        with: { path: dist }
-      - env:
-          TOKEN: ${{ github.token }}
-        run: |
-          cd dist && git init -q -b hall-effect-dist && git add -A
-          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Build ${{ github.run_number }} of ${{ github.sha }}"
-          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" hall-effect-dist
+          CP=$(cat cp.txt); tr ':' '\n' < cp.txt | sed 's#.*/##' | sort | head -150
+          s() { for c in "$@"; do echo "##C $c"; javap -p -cp "$CP" "$c" || true; done; }
+          m() { echo "##M $1 $2"; javap -p -c -cp "$CP" "$1" | awk -v n=" $2(" 'BEGIN{p=0} /^  [a-z].*[;{]$/{p=index($0,n)>0} p' | sed -E 's/^ +[0-9]+: //' ; }
+          s net.minecraft.client.player.ClientInput net.minecraft.client.player.KeyboardInput net.minecraft.world.entity.player.Input net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' com.mojang.blaze3d.platform.InputConstants 'com.mojang.blaze3d.platform.InputConstants$Type' 'com.mojang.blaze3d.platform.InputConstants$Key' com.mojang.blaze3d.platform.SDLEventHandler net.minecraft.client.renderer.GuiPipeline net.minecraft.client.renderer.GuiPipelines net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext net.minecraft.client.gui.components.Tooltip net.minecraft.client.KeyboardHandler net.minecraft.client.player.LocalPlayer net.minecraft.world.entity.vehicle.boat.AbstractBoat net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.components.AbstractSliderButton net.minecraft.client.gui.components.CycleButton 'net.minecraft.client.gui.components.CycleButton$Builder' net.minecraft.client.gui.components.ScrollableLayout net.minecraft.client.gui.layouts.HeaderAndFooterLayout net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.Button 'net.minecraft.client.gui.components.Button$Builder' net.minecraft.client.gui.components.tabs.TabNavigationBar net.minecraft.client.input.MouseButtonEvent net.minecraft.client.input.KeyEvent net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents net.minecraft.client.gui.Gui net.minecraft.world.entity.player.Abilities net.minecraft.client.OptionInstance org.lwjgl.Version net.minecraft.client.gui.components.StringWidget net.minecraft.client.gui.components.MultiLineTextWidget net.minecraft.client.gui.components.ContainerObjectSelectionList
+          echo "##C Minecraft"; javap -p -cp "$CP" net.minecraft.client.Minecraft | grep -i -E 'screen|gui|tick|options|player|window|isPaused|execute|gameDirectory|getInstance'
+          m net.minecraft.client.player.KeyboardInput tick; m net.minecraft.client.player.KeyboardInput calculateImpulse
+          for x in modifyInput modifyInputSpeedForSquareMovement applyInput canStartSprinting aiStep rideTick shouldStopRunSprinting isMoving tick; do m net.minecraft.client.player.LocalPlayer $x; done
+          m net.minecraft.world.entity.vehicle.boat.AbstractBoat controlBoat; m net.minecraft.world.entity.vehicle.boat.AbstractBoat setInput
+          for x in click set setAll releaseAll isDown consumeClick setDown updateKeyboardState; do m net.minecraft.client.KeyMapping $x; done
+          m net.minecraft.client.KeyboardHandler keyPress; m com.mojang.blaze3d.platform.SDLEventHandler handleKeyEvent
+          unzip -l $(tr ':' '\n' < cp.txt | grep -i 'fabric-client-gametest' | head -1) | grep class | head -40
+          for c in ClientGameTestContext TestInput TestSingleplayerContext TestWorldBuilder TestScreenshotOptions; do s $(unzip -l $(tr ':' '\n' < cp.txt | grep -i 'fabric-client-gametest' | head -1) | grep -o "net/fabricmc.*/$c.class" | sed 's#/#.#g;s#.class$##' | head -1); done
+          javap -cp "$CP" -constants com.mojang.blaze3d.platform.InputConstants | grep -E 'KEY_(A|W|S|D|SPACE|LSHIFT|LCONTROL|RCONTROL|H|0|ESCAPE)\b|PRESS|RELEASE|REPEAT'
