@@ -1,7 +1,7 @@
 # Hall Effect
 
 磁気スイッチキーボードの**押し込み具合**で、Minecraftの移動速度や動作を変えるMODです。
-Minecraft Java 26.3 / Fabric 用。最初の対応機種は **Pulsar PCMK 3 HE**（TKL / 60）です。
+Minecraft Java 26.4.1 / Fabric 用（26.3版は `hall-effect` ブランチ）。最初の対応機種は **Pulsar PCMK 3 HE**（TKL / 60）です。
 
 | フォルダ | 内容 |
 |---|---|
@@ -97,8 +97,8 @@ ObjectShareでは `hall_effect:claim`（`BiConsumer<String, int[]>`、空の配�
 
 ## ビルドと確認
 
-pushするとGitHub Actionsがビルドし、結果を `hall-effect-dist` ブランチに置きます。
-そのとき実際に26.3を起動し、仮想のPCMK 3 HEで歩く速さなどを測ります。
+pushするとGitHub Actionsがビルドし、結果を `hall-effect-26.4-dist` ブランチに置きます。
+そのとき実際に26.4.1を起動し、仮想のPCMK 3 HEで歩く速さなどを測ります。
 
 APKは未署名で出力されます。署名鍵はこのリポジトリには置いていません。
 

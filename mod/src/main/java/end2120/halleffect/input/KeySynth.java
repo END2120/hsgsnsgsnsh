@@ -82,7 +82,7 @@ public final class KeySynth {
 		pressing = true;
 		try {
 			mc.keyboardHandler.keyPress(mc.getWindow().handle(), down ? InputConstants.PRESS : InputConstants.RELEASE,
-					new KeyEvent(key, keycode(key), modifiers()));
+					new KeyEvent(key, keycode(key), modifiers(), false));
 		} finally {
 			pressing = false;
 		}

@@ -38,7 +38,7 @@ final class CurveGraph extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
 		Font font = Minecraft.getInstance().font;
 		Ui.frame(g, getX(), getY(), getWidth(), getHeight());
 		for (int i = 1; i < 4; i++) {

@@ -10,12 +10,12 @@ import end2120.halleffect.input.Role;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -207,9 +207,9 @@ public final class SettingsScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(g, mouseX, mouseY, delta);
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, ICON, left, 2, 24, 24);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
+		g.blitSprite(GuiPipeline.TEXTURED, ICON, left, 2, 24, 24);
 		g.text(font, title, left + 29, 10, Ui.WHITE);
 		AnalogHub hub = AnalogHub.INSTANCE;
 		boolean ok = hub.status() == AnalogHub.Status.CONNECTED;
