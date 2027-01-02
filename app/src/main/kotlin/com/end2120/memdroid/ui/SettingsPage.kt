@@ -38,7 +38,7 @@ class SettingsPage(private val a: MainActivity) : Page {
             ), { p.strength }) { p.strength = it }
             flag("履歴に残っているアプリを守る", "「最近使ったアプリ」に残っている間は、起動中として扱います。スワイプで閉じると停止の対象になります。", Prefs.PROTECT_RECENTS)
             flag("標準アプリも対象にする", "最初から入っているアプリも、使っていないときに止めます。", Prefs.INCLUDE_PREINSTALLED)
-            flag("起動中のアプリを圧縮する", "空きが少ないとき、裏にある起動中のアプリを止めずにメモリだけ圧縮します。", Prefs.COMPACT)
+            flag("起動中のアプリを圧縮する", "空きが少ないときと、ホームのボタンを押したときに、裏にある起動中のアプリを止めずにメモリだけ圧縮します。", Prefs.COMPACT)
 
             section("動作")
             flag("端末の起動時に始める", "常時管理がオンのとき、再起動後も自動で再開します。", Prefs.START_ON_BOOT)

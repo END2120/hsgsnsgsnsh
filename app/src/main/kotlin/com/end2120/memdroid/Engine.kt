@@ -93,7 +93,7 @@ object Engine {
                 screenOn = i.action == Intent.ACTION_SCREEN_ON
                 if (screenOn) kick()
                 else if (prefs.realtime && prefs.flag(Prefs.CLEAN_ON_SCREEN_OFF)) h.postDelayed({
-                    if (!screenOn) guarded { if (scan()) clean("画面オフ", force = true) }
+                    if (!screenOn) guarded { if (scan()) clean("画面オフ", now = true) }
                 }, 20_000)
             }
         }, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
@@ -134,7 +134,7 @@ object Engine {
             var result = 0 to 0L
             guarded {
                 lastRootTry = -1_000_000L
-                if (ensureRoot() && scan()) result = clean("手動", force = true)
+                if (ensureRoot() && scan()) result = clean("手動", now = true, manual = true)
             }
             publish { it.copy(busy = false) }
             main.post { done(result.first, result.second) }
@@ -204,7 +204,7 @@ object Engine {
                 low -> 15_000L
                 else -> 30_000L
             }
-            if (now - lastScan >= every && ensureRoot() && scan() && realtime) clean(if (low) "空き不足" else "自動", force = false)
+            if (now - lastScan >= every && ensureRoot() && scan() && realtime) clean(if (low) "空き不足" else "自動")
         }
         h.postDelayed(tick, when {
             uiVisible -> 3_000L
@@ -294,25 +294,29 @@ object Engine {
 
     // ---- 停止 ----
 
-    private fun clean(reason: String, force: Boolean): Pair<Int, Long> {
+    /**
+     * nowは待ち時間と「空きが少ないときだけ」の設定を無視する。
+     * manualはさらに、止めても効果の小さいアプリや、すぐ復活するアプリも止める。
+     */
+    private fun clean(reason: String, now: Boolean = false, manual: Boolean = false): Pair<Int, Long> {
         val s = snapshot
         // 起動中のアプリを見分けられないときは、止めずに画面で知らせる
         if (s.recentsUnreadable) return 0 to 0L
-        val t = now
+        val t = this.now
         val low = s.availPercent < prefs.lowPercent
-        val grace = if (force || low) 0L else prefs.graceSec * 1000L
+        val grace = if (now || low) 0L else prefs.graceSec * 1000L
         val before = s.availKb
         val candidates = s.apps.filter { a ->
             if (a.status != Status.UNNEEDED || !Parsers.isSafePackageName(a.pkg)) return@filter false
             if (t - (unneededSince[a.pkg] ?: t) < grace) return@filter false
-            if (force) return@filter true
+            if (now) return@filter true
             if (a.rule == Rule.STOP) return@filter true
             if (prefs.timing == Timing.LOW_ONLY && !low) return@filter false
             true
         }
         measure(candidates.pids(), maxAgeMs = 5 * 60_000L)
         val targets = candidates.filter { a ->
-            force || a.rule == Rule.STOP ||
+            manual || a.rule == Rule.STOP ||
                 (a.procs.sumOf { usageOf(it).costKb } >= MIN_COST_KB && guard.allow(a.pkg, t, 180_000L + grace))
         }
         var stopped = 0
@@ -340,7 +344,7 @@ object Engine {
             Log.i(TAG, "stopped[$reason] freedKb=$freed availKb ${before}->${snapshot.availKb} ${gone.size}/${targets.size} ${gone.joinToString(",") { it.pkg }}")
             if (stopped > 0) prefs.addLog(LogEntry(System.currentTimeMillis(), reason, stopped, freed, gone.sortedByDescending { it.costKb }.map { it.label }))
         }
-        if (prefs.flag(Prefs.COMPACT) && (force || low)) freed += compact()
+        if (prefs.flag(Prefs.COMPACT) && (manual || low)) freed += compact()
         readMemory()
         return stopped to freed
     }
