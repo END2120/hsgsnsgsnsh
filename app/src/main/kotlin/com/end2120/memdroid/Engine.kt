@@ -19,6 +19,7 @@ import com.end2120.memdroid.core.Proc
 import com.end2120.memdroid.core.RespawnGuard
 import com.end2120.memdroid.core.Rule
 import com.end2120.memdroid.core.Status
+import com.end2120.memdroid.core.Usage
 import com.end2120.memdroid.core.classify
 import java.io.File
 import java.util.concurrent.CopyOnWriteArraySet
@@ -30,14 +31,12 @@ data class AppState(
     val label: String,
     val status: Status,
     val rule: Rule,
-    val anonKb: Long,
+    val ramKb: Long,
+    val costKb: Long,
     val minAdj: Int,
     val held: Boolean,
     val procs: List<Proc>,
-) {
-    /** 止めたときに戻る量の目安。zRAM上の分は圧縮されているため1/3で見積もる。 */
-    val costKb get() = anonKb + procs.sumOf { it.swapKb } / 3
-}
+)
 
 data class Snapshot(
     val totalKb: Long = 0,
@@ -77,6 +76,8 @@ object Engine {
     private var lastRootTry = -1_000_000L
     private val unneededSince = HashMap<String, Long>()
     private val compactedAt = HashMap<Int, Long>()
+    private val measured = HashMap<Int, Pair<Long, Usage>>()
+    private var zygote: Proc? = null
     private val tick = Runnable { onTick() }
 
     private val now get() = SystemClock.elapsedRealtime()
@@ -229,6 +230,7 @@ object Engine {
     }
 
     private fun scan(): Boolean {
+        val started = now
         val out = shell.run(Parsers.SCAN_COMMAND) ?: return rootLost()
         val procs = Parsers.scan(out)
         if (procs.isEmpty()) { Log.w(TAG, "scan returned nothing: ${out.take(200)}"); return false }
@@ -243,6 +245,7 @@ object Engine {
         val t = now
         val essential = packages.essential(t)
 
+        zygote = procs.find { it.name == "zygote64" }
         val grouped = HashMap<String, MutableList<Proc>>()
         for (p in procs) {
             // 本人(ユーザー0)の通常アプリだけを扱う。セキュリティフォルダやデュアルメッセンジャーは対象外
@@ -252,19 +255,37 @@ object Engine {
             val pkg = if (base in owners) base else owners.singleOrNull() ?: continue
             grouped.getOrPut(pkg) { ArrayList(2) }.add(p)
         }
+        val pids = grouped.values.flatMapTo(HashSet()) { l -> l.map { it.pid } }
+        measured.keys.retainAll(pids)
+        // 実測は概算より重いので、画面を見ている間だけ全アプリを測る
+        if (uiVisible) measure(pids, maxAgeMs = 20_000)
         val apps = grouped.mapNotNull { (pkg, list) ->
             val info = packages.info(pkg) ?: return@mapNotNull null
             val rule = rules[pkg] ?: Rule.AUTO
             val adj = list.minOf { it.adj }
             val status = classify(adj, rule, pkg in essential, info.preinstalled, recents?.contains(pkg) ?: false, policy)
-            AppState(pkg, info.label, status, rule, list.sumOf { it.anonKb }, adj, guard.isHeld(pkg, t), list)
+            val use = list.map(::usageOf)
+            AppState(pkg, info.label, status, rule, use.sumOf { it.ramKb }, use.sumOf { it.costKb }, adj, guard.isHeld(pkg, t), list)
         }
         for (a in apps) if (a.status == Status.UNNEEDED) unneededSince.putIfAbsent(a.pkg, t) else unneededSince.remove(a.pkg)
         unneededSince.keys.retainAll(grouped.keys)
         lastScan = now
+        Log.d(TAG, "scan ${now - started}ms, ${procs.size} procs, ${apps.size} apps, recents=${recents?.size}")
         publish { it.copy(root = Root.OK, apps = apps, scanned = true, recentsUnreadable = recents == null) }
         return true
     }
+
+    private fun measure(pids: Collection<Int>, maxAgeMs: Long) {
+        val t = now
+        val need = pids.filter { p -> measured[p].let { it == null || t - it.first > maxAgeMs } }
+        if (need.isEmpty()) return
+        val out = shell.run(Parsers.usageCommand(need)) ?: return
+        Parsers.usage(out).forEach { (pid, u) -> measured[pid] = t to u }
+    }
+
+    private fun usageOf(p: Proc): Usage = measured[p.pid]?.second ?: Parsers.estimate(p, zygote)
+
+    private fun List<AppState>.pids() = flatMap { a -> a.procs.map { it.pid } }
 
     private fun rootLost(): Boolean {
         publish { it.copy(root = Root.MISSING, apps = emptyList(), scanned = false) }
@@ -280,17 +301,25 @@ object Engine {
         val t = now
         val low = s.availPercent < prefs.lowPercent
         val grace = if (force || low) 0L else prefs.graceSec * 1000L
-        val targets = s.apps.filter { a ->
+        val before = s.availKb
+        val candidates = s.apps.filter { a ->
             if (a.status != Status.UNNEEDED || !Parsers.isSafePackageName(a.pkg)) return@filter false
             if (t - (unneededSince[a.pkg] ?: t) < grace) return@filter false
             if (force) return@filter true
             if (a.rule == Rule.STOP) return@filter true
             if (prefs.timing == Timing.LOW_ONLY && !low) return@filter false
-            a.costKb >= MIN_COST_KB && guard.allow(a.pkg, t, 180_000L + grace)
+            true
+        }
+        measure(candidates.pids(), maxAgeMs = 5 * 60_000L)
+        val targets = candidates.filter { a ->
+            force || a.rule == Rule.STOP ||
+                (a.procs.sumOf { usageOf(it).costKb } >= MIN_COST_KB && guard.allow(a.pkg, t, 180_000L + grace))
         }
         var stopped = 0
         var freed = 0L
         if (targets.isNotEmpty()) {
+            measure(targets.pids(), maxAgeMs = 5_000)
+            val use = targets.flatMap { it.procs }.associate { it.pid to usageOf(it) }
             // 「自動」はam kill:使用中なら停止側でも拒否され、通知の受信も続く
             val cmd = targets.joinToString("\n") { a ->
                 RootShell.service(
@@ -306,8 +335,9 @@ object Engine {
             val alive = snapshot.apps.flatMapTo(HashSet()) { a -> a.procs.map { it.pid } }
             val gone = targets.filter { a -> a.procs.any { it.pid !in alive } }
             stopped = gone.size
-            freed = gone.sumOf { a -> a.procs.filter { it.pid !in alive }.sumOf { it.anonKb + it.swapKb / 3 } }
-            Log.i(TAG, "stopped[$reason] ${gone.joinToString(",") { it.pkg }} freedKb=$freed of ${targets.size} targets")
+            freed = gone.pids().filter { it !in alive }.sumOf { use[it]?.costKb ?: 0 }
+            readMemory()
+            Log.i(TAG, "stopped[$reason] freedKb=$freed availKb ${before}->${snapshot.availKb} ${gone.size}/${targets.size} ${gone.joinToString(",") { it.pkg }}")
             if (stopped > 0) prefs.addLog(LogEntry(System.currentTimeMillis(), reason, stopped, freed, gone.sortedByDescending { it.costKb }.map { it.label }))
         }
         if (prefs.flag(Prefs.COMPACT) && (force || low)) freed += compact()
@@ -318,23 +348,26 @@ object Engine {
     /** 起動中・除外のアプリを止めずに、裏にある分のメモリをzRAMへ圧縮する。 */
     private fun compact(): Long {
         val t = now
-        val procs = snapshot.apps
+        val large = snapshot.apps
             .filter { it.status == Status.RUNNING || it.status == Status.EXCLUDED }
-            .flatMap { a -> a.procs.filter { it.adj >= Adj.BACKGROUND && it.anonKb >= 80_000 } }
+            .flatMap { a -> a.procs.filter { it.adj >= Adj.BACKGROUND && it.anonKb >= MIN_COMPACT_KB } }
             .filter { t - (compactedAt[it.pid] ?: -COMPACT_INTERVAL_MS) >= COMPACT_INTERVAL_MS }
-        if (procs.isEmpty()) return 0
-        shell.run(procs.joinToString("\n") { RootShell.service("cmd activity compact full ${it.pid}") }, 30_000)
+        if (large.isEmpty()) return 0
+        measure(large.map { it.pid }, maxAgeMs = 0)
+        val before = large.associate { it.pid to usageOf(it) }.filterValues { it.ramKb >= MIN_COMPACT_KB }
+        if (before.isEmpty()) return 0
+        shell.run(before.keys.joinToString("\n") { RootShell.service("cmd activity compact full $it") }, 30_000)
             ?: return 0L.also { rootLost() }
-        procs.forEach { compactedAt[it.pid] = t }
+        before.keys.forEach { compactedAt[it] = t }
         compactedAt.values.removeAll { t - it > COMPACT_INTERVAL_MS }
-        SystemClock.sleep(2_000)
-        if (!scan()) return 0
-        val after = snapshot.apps.flatMap { it.procs }.associateBy { it.pid }
-        // 圧縮後もzRAMに約1/3が残るため、その分を差し引く
-        val saved = procs.sumOf { p -> ((p.anonKb - (after[p.pid]?.anonKb ?: p.anonKb)) * 2 / 3).coerceAtLeast(0) }
-        Log.i(TAG, "compacted ${procs.size} procs savedKb=$saved")
-        if (saved >= 10_000) prefs.addLog(LogEntry(System.currentTimeMillis(), "圧縮", procs.size, saved,
-            snapshot.apps.filter { a -> a.procs.any { p -> procs.any { it.pid == p.pid } } }.map { it.label }))
+        SystemClock.sleep(2_500)
+        measure(before.keys, maxAgeMs = 0)
+        val saved = before.entries.sumOf { (pid, b) -> (b.costKb - (measured[pid]?.second?.costKb ?: b.costKb)).coerceAtLeast(0) }
+        Log.i(TAG, "compacted ${before.size} procs savedKb=$saved")
+        if (saved >= 10_000) {
+            val names = snapshot.apps.filter { a -> a.procs.any { it.pid in before } }.map { it.label }
+            prefs.addLog(LogEntry(System.currentTimeMillis(), "圧縮", names.size, saved, names))
+        }
         return saved
     }
 
@@ -374,5 +407,6 @@ object Engine {
     }
 
     private const val MIN_COST_KB = 15_000L
+    private const val MIN_COMPACT_KB = 60_000L
     private const val COMPACT_INTERVAL_MS = 10 * 60_000L
 }

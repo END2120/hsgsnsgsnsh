@@ -89,7 +89,7 @@ class AppsPage(private val a: MainActivity) : Page {
         fun bind(it: Item) {
             name.text = it.info.label
             status.text = describe(it)
-            rule.text = ruleName(it.rule)
+            rule.text = if (it.state?.status == Status.SYSTEM) "対象外" else ruleName(it.rule)
             rule.setTextColor(a.c(when (it.rule) {
                 Rule.AUTO -> R.color.sub
                 Rule.EXCLUDE -> R.color.m_running

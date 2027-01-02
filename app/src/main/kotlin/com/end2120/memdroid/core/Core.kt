@@ -10,6 +10,12 @@ data class Proc(
     val swapKb: Long,
 )
 
+/** そのプロセスを止めたときに空く分。ramKbは物理メモリ、swapKbはzRAMへ圧縮する前の量。 */
+data class Usage(val ramKb: Long, val swapKb: Long) {
+    /** zRAM上では平均して1/3ほどに圧縮されている。 */
+    val costKb get() = ramKb + swapKb / 3
+}
+
 /** ユーザーがアプリごとに決めた扱い。 */
 enum class Rule { AUTO, EXCLUDE, STOP }
 
@@ -96,6 +102,34 @@ object Parsers {
             if (r.uid < 0 || r.adj == Int.MIN_VALUE || r.name.isEmpty()) null
             else Proc(pid, r.uid, r.name, r.adj, r.anon, r.swap)
         }
+    }
+
+    /**
+     * 他のプロセスと共有している分を除いた使用量を読むコマンド。
+     * RssAnonはzygoteと共有している約50MBを全アプリで重複して数えてしまうため、量の表示には使わない。
+     */
+    fun usageCommand(pids: Collection<Int>) =
+        "/system/bin/grep -sHE '^(Pss_Anon|SwapPss):' " + pids.joinToString(" ") { "/proc/$it/smaps_rollup" }
+
+    fun usage(text: String): Map<Int, Usage> {
+        val ram = HashMap<Int, Long>()
+        val swap = HashMap<Int, Long>()
+        for (line in text.lineSequence()) {
+            if (!line.startsWith("/proc/")) continue
+            val pid = line.substring(6).substringBefore('/').toIntOrNull() ?: continue
+            val value = line.substringAfter(':')
+            val n = firstNumber(value, value.indexOf(':') + 1) ?: continue
+            if (value.startsWith("Pss_Anon:")) ram[pid] = n else if (value.startsWith("SwapPss:")) swap[pid] = n
+        }
+        return ram.mapValues { (pid, r) -> Usage(r, swap[pid] ?: 0) }
+    }
+
+    /** 実測前の概算。zygoteから引き継いだ分を差し引く。 */
+    fun estimate(p: Proc, zygote: Proc?): Usage {
+        val all = p.anonKb + p.swapKb
+        if (all <= 0) return Usage(0, 0)
+        val own = (all - (zygote?.let { it.anonKb + it.swapKb } ?: 0)).coerceAtLeast(0)
+        return Usage(own * p.anonKb / all, own * p.swapKb / all)
     }
 
     private fun firstNumber(s: String, from: Int): Long? {

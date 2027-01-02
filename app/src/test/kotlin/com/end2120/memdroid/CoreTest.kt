@@ -65,6 +65,15 @@ class CoreTest {
         assertEquals(0, r[1]!!.uid)
     }
 
+    @Test fun parsesUsageAndEstimates() {
+        val out = "/proc/77/smaps_rollup:Pss_Anon:          81234 kB\n/proc/77/smaps_rollup:SwapPss:            3000 kB\n"
+        assertEquals(mapOf(77 to Usage(81234, 3000)), Parsers.usage(out))
+        assertEquals(82234, Usage(81234, 3000).costKb)
+        val zygote = Proc(9, 0, "zygote64", -1000, 50_000, 0)
+        assertEquals(Usage(100_000, 0), Parsers.estimate(Proc(1, 10001, "a", 900, 150_000, 0), zygote))
+        assertEquals(Usage(0, 0), Parsers.estimate(Proc(1, 10001, "a", 900, 40_000, 0), zygote))
+    }
+
     @Test fun parsesRecents() {
         val out = """
             ACTIVITY MANAGER RECENT TASKS (dumpsys activity recents)

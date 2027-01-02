@@ -139,7 +139,7 @@ class HomePage(private val a: MainActivity) : Page {
         if (s.totalKb > 0) {
             big.text = formatKb(s.availKb)
             ofTotal.text = "全体${formatKb(s.totalKb)}の${s.availPercent}%"
-            val kb = listOf(Status.RUNNING, Status.EXCLUDED, Status.UNNEEDED).map { st -> s.of(st).sumOf { it.anonKb } }
+            val kb = listOf(Status.RUNNING, Status.EXCLUDED, Status.UNNEEDED).map { st -> s.of(st).sumOf { it.ramKb } }
             val system = (s.totalKb - s.availKb - kb.sum()).coerceAtLeast(0)
             val all = listOf(system) + kb
             map.show(FloatArray(4) { all[it].toFloat() / s.totalKb })
