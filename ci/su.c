@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 // CI専用。エミュレーターにはroot管理アプリがないため、sudをrootで常駐させ、
 // suは自分の標準入出力をsudへ渡してrootのシェルにつなぐ。APKには含まれない。
 #include <stdio.h>
@@ -9,6 +10,10 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
+#include <sys/mount.h>
+#include <sys/stat.h>
+#include <sched.h>
+#include <fcntl.h>
 
 static socklen_t address(struct sockaddr_un *a) {
     const char *name = "memdroid-sud";
@@ -18,7 +23,23 @@ static socklen_t address(struct sockaddr_un *a) {
     return offsetof(struct sockaddr_un, sun_path) + 1 + strlen(name);
 }
 
+// 指定したプロセスの名前空間で、標準のsuをこのファイルに差し替える
+static int bind_into(const char *pid) {
+    char path[64];
+    struct stat st;
+    snprintf(path, sizeof path, "/proc/%s/ns/mnt", pid);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) { perror("open ns"); return 1; }
+    if (setns(fd, CLONE_NEWNS)) { perror("setns"); return 1; }
+    if (stat("/system/xbin/su", &st) == 0 && (st.st_mode & 07777) == 0755) { printf("pid %s: already\n", pid); return 0; }
+    if (mount("/data/local/tmp/su", "/system/xbin/su", 0, MS_BIND, 0)) { perror("mount"); return 1; }
+    stat("/system/xbin/su", &st);
+    printf("pid %s: bound, mode %o\n", pid, st.st_mode & 07777);
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc > 2 && !strcmp(argv[1], "--bind")) return bind_into(argv[2]);
     struct sockaddr_un a;
     socklen_t len = address(&a);
     int s = socket(AF_UNIX, SOCK_STREAM, 0);

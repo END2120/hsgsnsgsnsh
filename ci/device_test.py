@@ -50,7 +50,8 @@ adb("root"); time.sleep(3); adb("wait-for-device")
 sh("setenforce 0")
 adb("push", "out/su", "/data/local/tmp/su", check=True); sh("chmod 755 /data/local/tmp/su")
 # アプリはzygoteの名前空間を引き継ぐため、そちらにも差し込む
-for p in ["1", *sh("pidof zygote64 zygote").split()]: sh(f"nsenter -t {p} -m -- mount --bind /data/local/tmp/su /system/xbin/su")
+def bind(ps): print(sh("; ".join(f"/data/local/tmp/su --bind {p} 2>&1" for p in ps)).strip())
+bind(["1", *sh("pidof zygote64 zygote").split()])
 start_root()
 sh("settings put global window_animation_scale 0; settings put global transition_animation_scale 0")
 sh("settings put secure immersive_mode_confirmations confirmed; settings put system screen_off_timeout 1800000")
@@ -81,7 +82,16 @@ print({p: (before[p], adj(p), anon(p)) for p in STUBS})
 save("recents.txt", sh("dumpsys activity recents")); save("ps.txt", sh("ps -A -w -o PID,NAME"))
 avail0 = int(re.search(r"MemAvailable:\s*(\d+)", sh("cat /proc/meminfo"))[1])
 # 画面を奪わずに常時管理だけを始める
-print(sh(f"am start-foreground-service -n {PKG}/.MonitorService").strip()); time.sleep(50)
+print(sh(f"am start-foreground-service -n {PKG}/.MonitorService").strip()); time.sleep(3)
+for p in pids(PKG):
+    print(sh(f"ls -lZ /proc/{p}/root/system/xbin/su; readlink /proc/{p}/ns/mnt /proc/1/ns/mnt; grep xbin /proc/{p}/mountinfo; getenforce"))
+bind(pids(PKG))
+for _ in range(20):
+    time.sleep(5)
+    if "root=true" in adb("logcat", "-d", "-s", "Memdroid"): break
+else:
+    print(adb("logcat", "-d", "-s", "Memdroid")[-1500:]); print(adb("logcat", "-d")[-200000:].count("avc:")); sys.exit("テスト用のrootにつながりません")
+time.sleep(45)
 after = {p: pids(p) for p in STUBS}
 print(after, "MemAvailable +%d MB" % ((int(re.search(r"MemAvailable:\s*(\d+)", sh("cat /proc/meminfo"))[1]) - avail0) // 1024))
 def died(p): return bool(before[p]) and not before[p] & after[p]
@@ -131,7 +141,7 @@ sh("cmd statusbar expand-notifications"); time.sleep(3); shot("15-notification")
 
 print("== rootが使えないとき")
 sh(f"am force-stop {PKG}"); sh("pkill -f memdroid-sud; pkill -f '/data/local/tmp/su'"); time.sleep(2)
-launch(PKG); time.sleep(5); shot("16-no-root")
+launch(PKG); bind(pids(PKG)); time.sleep(5); shot("16-no-root")
 check("rootがなくても落ちない", pids(PKG)); check("rootがないことを知らせる", find("root権限がないため", True))
 start_root(); time.sleep(14); shot("17-root-back")
 check("rootが戻ると自動で再開する", not find("root権限がないため", True))
