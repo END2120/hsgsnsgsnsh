@@ -1,0 +1,157 @@
+system-images;android-37.0;android-wear-signed;arm64-v8a
+system-images;android-37.0;android-wear-signed;x86_64
+system-images;android-37.0;aosp_atd;arm64-v8a
+system-images;android-37.0;aosp_atd;x86_64
+system-images;android-37.0;default;arm64-v8a
+system-images;android-37.0;default;x86_64
+system-images;android-37.0;google_apis;arm64-v8a
+system-images;android-37.0;google_apis;x86_64
+system-images;android-37.0;google_apis_playstore;arm64-v8a
+system-images;android-37.0;google_apis_playstore;x86_64
+system-images;android-37.0;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-37.0;google_apis_playstore_ps16k;x86_64
+system-images;android-37.0;google_apis_ps16k;arm64-v8a
+system-images;android-37.0;google_apis_ps16k;x86_64
+system-images;android-37.0;google_atd;arm64-v8a
+system-images;android-37.0;google_atd;x86_64
+system-images;android-37.1;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-37.1;google_apis_playstore_ps16k;x86_64
+system-images;android-37.1;google_apis_ps16k;arm64-v8a
+system-images;android-37.1;google_apis_ps16k;x86_64
+system-images;android-37.2-beta1;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-37.2-beta1;google_apis_playstore_ps16k;x86_64
+system-images;android-37.2-beta1;google_apis_ps16k;arm64-v8a
+system-images;android-37.2-beta1;google_apis_ps16k;x86_64
+system-images;android-37.2-beta2;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-37.2-beta2;google_apis_playstore_ps16k;x86_64
+system-images;android-37.2-beta2;google_apis_ps16k;arm64-v8a
+system-images;android-37.2-beta2;google_apis_ps16k;x86_64
+system-images;android-37.2-beta3;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-37.2-beta3;google_apis_playstore_ps16k;x86_64
+system-images;android-37.2-beta3;google_apis_ps16k;arm64-v8a
+system-images;android-37.2-beta3;google_apis_ps16k;x86_64
+system-images;android-37.2;android-wear-signed;arm64-v8a
+system-images;android-37.2;android-wear-signed;x86_64
+system-images;android-37.2;aosp_atd;arm64-v8a
+system-images;android-37.2;aosp_atd;x86_64
+system-images;android-37.2;default;arm64-v8a
+system-images;android-37.2;default;x86_64
+system-images;android-37.2;google_apis;arm64-v8a
+system-images;android-37.2;google_apis;x86_64
+system-images;android-37.2;google_apis_playstore;arm64-v8a
+system-images;android-37.2;google_apis_playstore;x86_64
+system-images;android-37.2;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-37.2;google_apis_playstore_ps16k;x86_64
+system-images;android-37.2;google_apis_ps16k;arm64-v8a
+system-images;android-37.2;google_apis_ps16k;x86_64
+system-images;android-37.2;google_atd;arm64-v8a
+system-images;android-37.2;google_atd;x86_64
+system-images;android-38.0-beta1;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-38.0-beta1;google_apis_playstore_ps16k;x86_64
+system-images;android-38.0-beta1;google_apis_ps16k;arm64-v8a
+system-images;android-38.0-beta1;google_apis_ps16k;x86_64
+system-images;android-38.0-beta2;google_apis_playstore_ps16k;arm64-v8a
+system-images;android-38.0-beta2;google_apis_playstore_ps16k;x86_64
+system-images;android-38.0-beta2;google_apis_ps16k;arm64-v8a
+system-images;android-38.0-beta2;google_apis_ps16k;x86_64
+使用: system-images;android-37.0;google_apis;x86_64
+yes: standard output: Broken pipe
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+17
+pid 1: bound, mode 755
+pid 433: already
+== 自動で止まるか
+{'ci.unneeded': ({'3577'}, ['945'], 44252), 'ci.excluded': ({'3988'}, ['935'], 44284), 'ci.recent': ({'4834'}, ['900'], 152648), 'ci.stop': ({'4401'}, ['925'], 44248), 'ci.stoprecent': ({'4984'}, ['700'], 156964), 'ci.front': ({'5149'}, ['0'], 156916), 'ci.player': ({'4662'}, ['200'], 156832)}
+Starting service: Intent { cmp=com.end2120.memdroid/.MonitorService }
+drwxr-xr-x 2 root root    4096 2027-01-02 13:20 /proc/5300/root/system/xbin
+-rwxr-xr-x 1 root root 8956224 2027-01-02 13:20 /proc/5300/root/system/xbin/su
+
+pid 5300: already
+{'ci.unneeded': set(), 'ci.excluded': {'3988'}, 'ci.recent': {'4834'}, 'ci.stop': set(), 'ci.stoprecent': {'4984'}, 'ci.front': {'5149'}, 'ci.player': {'4662'}} MemAvailable +263 MB
+OK  閉じたアプリが止まる 
+OK  閉じたアプリは通知を受け取れる状態のまま 
+OK  「常に停止」は強制停止になる 
+OK  除外したアプリは残る 
+OK  履歴に残したアプリは残る 
+OK  「常に停止」でも履歴にある間は残る 
+OK  画面に出ているアプリは残る 
+OK  再生中のようなアプリは閉じても残る ['200']
+OK  サービスが動き続けている 
+    TIME+    RSS NAME                       
+  0:00.09 116220 com.end2120.memdroid
+
+--------- beginning of main
+01-02 13:22:03.786  5300  5313 I Memdroid: root=true
+01-02 13:22:04.220  5300  5313 D Memdroid: scan 435ms, 302 procs, 51 apps, recents=3
+01-02 13:22:05.962  5300  5313 D Memdroid: scan 165ms, 298 procs, 47 apps, recents=3
+01-02 13:22:05.963  5300  5313 I Memdroid: stopped[自動] freedKb=139652 availKb 1658204->1799520 4/4 com.google.android.apps.wellbeing,com.google.android.tts,ci.unneeded,ci.stop
+01-02 13:22:36.141  5300  5313 D Memdroid: scan 84ms, 296 procs, 47 apps, recents=3
+
+== 画面を消したとき
+OK  画面オフで整理される 
+== 画面
+{'5732'} ['700'] 156896
+圧縮: 156896 -> 44296 KB {'5732'}
+OK  起動中のアプリは止めずに圧縮される 
+OK  「常に停止」で裏での実行も制限される 
+OK  機能をオフにできる 
+OK  すべて元に戻せる 
+OK  「常に停止」の制限も戻る 
+== rootが使えないとき
+pid 6925: already
+OK  rootがなくても落ちない 
+OK  rootがないことを知らせる 
+OK  rootが戻ると自動で再開する 
+01-02 13:22:03.786 I/Memdroid( 5300): root=true
+01-02 13:22:04.220 D/Memdroid( 5300): scan 435ms, 302 procs, 51 apps, recents=3
+01-02 13:22:05.962 D/Memdroid( 5300): scan 165ms, 298 procs, 47 apps, recents=3
+01-02 13:22:05.963 I/Memdroid( 5300): stopped[自動] freedKb=139652 availKb 1658204->1799520 4/4 com.google.android.apps.wellbeing,com.google.android.tts,ci.unneeded,ci.stop
+01-02 13:22:36.141 D/Memdroid( 5300): scan 84ms, 296 procs, 47 apps, recents=3
+01-02 13:23:06.328 D/Memdroid( 5300): scan 69ms, 299 procs, 48 apps, recents=3
+01-02 13:23:07.642 D/Memdroid( 5300): scan 70ms, 297 procs, 46 apps, recents=3
+01-02 13:23:07.642 I/Memdroid( 5300): stopped[自動] freedKb=130061 availKb 1822244->2004424 2/2 com.google.android.settings.intelligence,ci.unneeded
+01-02 13:23:25.652 D/Memdroid( 5300): scan 67ms, 296 procs, 46 apps, recents=3
+01-02 13:23:55.909 D/Memdroid( 5300): scan 682ms, 298 procs, 47 apps, recents=4
+01-02 13:23:57.207 D/Memdroid( 5300): scan 74ms, 295 procs, 46 apps, recents=4
+01-02 13:23:57.207 I/Memdroid( 5300): stopped[自動] freedKb=109401 availKb 1971804->2055404 1/1 ci.unneeded
+01-02 13:24:03.436 D/Memdroid( 5300): scan 203ms, 295 procs, 46 apps, recents=4
+01-02 13:24:06.154 D/Memdroid( 5300): scan 99ms, 295 procs, 46 apps, recents=4
+01-02 13:24:08.557 D/Memdroid( 5300): scan 78ms, 266 procs, 17 apps, recents=4
+01-02 13:24:08.557 I/Memdroid( 5300): stopped[手動] freedKb=108057 availKb 2035608->2263240 29/29 com.google.android.photopicker,com.android.printspooler,com.google.android.federatedcompute,com.android.carrierdefaultapp,com.android.carrierconfig,com.android.cellbroadcastreceiver,com.google.android.packageinstaller,com.google.android.googlesdksetup,com.google.android.apps.pulse,com.google.android.projection.gearhead,com.google.android.apps.restore,com.android.providers.calendar,com.google.android.cellbroadcastreceiver,com.android.camera2,com.google.android.partnersetup,com.android.externalstorage,com.google.android.verifier,com.google.android.documentsui,com.google.android.ondevicepersonalization.services,com.android.imsserviceentitlement,com.android.chrome,com.google.android.apps.wallpaper,com.google.android.apps.photos,com.android.devicediagnostics,com.android.managedprovisioning,com.google.android.as.oss,com.android.traceur,com.google.android.rkpdapp,com.google.android.configupdater
+01-02 13:24:11.128 I/Memdroid( 5300): compacted 1 procs savedKb=75072
+01-02 13:24:14.410 D/Memdroid( 5300): scan 269ms, 267 procs, 18 apps, recents=4
+01-02 13:24:20.769 D/Memdroid( 5300): scan 327ms, 267 procs, 18 apps, recents=4
+01-02 13:24:22.100 D/Memdroid( 5300): scan 67ms, 266 procs, 17 apps, recents=4
+01-02 13:24:22.100 I/Memdroid( 5300): stopped[自動] freedKb=18691 availKb 2201280->2228940 1/1 com.google.android.apps.photos
+01-02 13:24:28.300 D/Memdroid( 5300): scan 170ms, 267 procs, 17 apps, recents=4
+01-02 13:24:34.945 D/Memdroid( 5300): scan 608ms, 268 procs, 17 apps, recents=4
+01-02 13:24:42.014 D/Memdroid( 5300): scan 1013ms, 268 procs, 17 apps, recents=4
+01-02 13:24:48.257 D/Memdroid( 5300): scan 200ms, 267 procs, 17 apps, recents=4
+01-02 13:24:54.513 D/Memdroid( 5300): scan 211ms, 267 procs, 17 apps, recents=4
+01-02 13:25:00.752 D/Memdroid( 5300): scan 184ms, 267 procs, 17 apps, recents=4
+01-02 13:25:01.879 D/Memdroid( 5300): scan 606ms, 267 procs, 18 apps, recents=4
+01-02 13:25:08.088 D/Memdroid( 5300): scan 192ms, 266 procs, 19 apps, recents=4
+01-02 13:25:14.227 D/Memdroid( 5300): scan 125ms, 265 procs, 19 apps, recents=4
+01-02 13:25:20.575 D/Memdroid( 5300): scan 286ms, 266 procs, 19 apps, recents=4
+01-02 13:25:24.066 D/Memdroid( 5300): scan 481ms, 265 procs, 19 apps, recents=4
+01-02 13:25:30.314 D/Memdroid( 5300): scan 233ms, 263 procs, 19 apps, recents=4
+01-02 13:25:33.525 D/Memdroid( 5300): scan 566ms, 263 procs, 19 apps, recents=4
+01-02 13:25:39.789 D/Memdroid( 5300): scan 239ms, 265 procs, 19 apps, recents=4
+01-02 13:25:46.622 D/Memdroid( 5300): scan 762ms, 264 procs, 19 apps, recents=4
+01-02 13:25:52.984 D/Memdroid( 5300): scan 330ms, 264 procs, 19 apps, recents=4
+01-02 13:25:59.325 D/Memdroid( 5300): scan 312ms, 268 procs, 21 apps, recents=4
+01-02 13:26:05.502 D/Memdroid( 5300): scan 149ms, 270 procs, 21 apps, recents=4
+01-02 13:26:12.918 W/Memdroid( 6925): root shell lost: write failed: EPIPE (Broken pipe)
+01-02 13:26:12.919 I/Memdroid( 6925): su not available: /system/bin/su (Cannot run program "/system/bin/su": error=2, No such file or directory)
+01-02 13:26:12.932 W/Memdroid( 6925): root shell lost: Stream closed
+01-02 13:26:12.932 I/Memdroid( 6925): root=false
+01-02 13:26:25.020 I/Memdroid( 6925): root=true
+01-02 13:26:25.656 D/Memdroid( 6925): scan 636ms, 269 procs, 21 apps, recents=4
+01-02 13:26:31.828 D/Memdroid( 6925): scan 143ms, 269 procs, 21 apps, recents=4
+01-02 13:26:38.019 D/Memdroid( 6925): scan 163ms, 269 procs, 21 apps, recents=4
+OK  クラッシュなし []
+OK  停止処理のエラーなし 
+20/20
+OK: killing emulator, bye bye
+OK

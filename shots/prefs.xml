@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name="realtime" value="true" /><int name="graceSec" value="0" />
+<set name="exclude"><string>ci.excluded</string></set><set name="stop"><string>ci.stop</string><string>ci.stoprecent</string></set></map>

@@ -1,0 +1,23 @@
+  compact {some|full} <PROCESS>
+      Perform a single process compaction. The given <PROCESS> argument
+          may be either a process name or pid.
+      some: execute file compaction.
+      full: execute anon + file compaction.
+  compact system
+      Perform a full system compaction.
+  compact native {some|full} <pid>
+      Perform a native compaction for process with <pid>.
+      some: execute file compaction.
+      full: execute anon + file compaction.
+  freeze [--sticky] <PROCESS>
+      Freeze a process. The given <PROCESS> argument
+          may be either a process name or pid.  Options are:
+      --sticky: persists the frozen state for the process lifetime or
+                  until an unfreeze is triggered via shell
+  unfreeze [--sticky] <PROCESS>
+      Unfreeze a process. The given <PROCESS> argument
+          may be either a process name or pid.  Options are:
+      --sticky: persists the unfrozen state for the process lifetime or
+                  until a freeze is triggered via shell
+  isfrozen <PROCESS>
+      Print the frozen status of the process (true or false)

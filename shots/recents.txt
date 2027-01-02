@@ -1,0 +1,104 @@
+ACTIVITY MANAGER RECENT TASKS (dumpsys activity recents)
+mRecentsUid=10198
+mRecentsComponent=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.quickstep.RecentsActivity}
+mFreezeTaskListReordering=false
+mFreezeTaskListReorderingPendingTimeout=false
+  Recent tasks:
+  * Recent #0: Task{b5fa13a #15 type=standard A=10240:ci.front}
+    userId=0 effectiveUid=u0a240 mCallingUid=0 mUserSetupComplete=true mCallingPackage=com.android.shell mCallingFeatureId=null
+    affinity=10240:ci.front
+    intent={flg=0x10000000 xflg=0x4 cmp=ci.front/stub.Main}
+    mActivityComponent=ci.front/stub.Main
+    autoRemoveRecents=false isPersistable=true activityType=1
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[ActivityRecord{18645093 u0 ci.front/stub.Main t15}]
+    mRootProcess=ProcessRecord{6f51d92 5149:ci.front/u0a240}
+    taskId=15 rootTaskId=15
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=131546 (inactive for 6s)
+     isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+    mSelfMovable=0
+    mHandlePackageUpdate=true
+  * Recent #1: Task{3ede0e9 #7 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}
+    userId=0 effectiveUid=u0a198 mCallingUid=0 mUserSetupComplete=true mCallingPackage=null mCallingFeatureId=null
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}
+    mActivityComponent=com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+    autoRemoveRecents=false isPersistable=true activityType=2
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[TaskFragment{553e187 mode=multi-window}, ActivityRecord{220743024 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}]
+    mRootProcess=ProcessRecord{16b22a 1335:com.google.android.apps.nexuslauncher/u0a198}
+    taskId=7 rootTaskId=1
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=130945 (inactive for 7s)
+     isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+    mSelfMovable=0
+    mHandlePackageUpdate=false
+  * Recent #2: Task{57f4b63 #14 type=standard A=10239:ci.stoprecent}
+    userId=0 effectiveUid=u0a239 mCallingUid=0 mUserSetupComplete=true mCallingPackage=com.android.shell mCallingFeatureId=null
+    affinity=10239:ci.stoprecent
+    intent={flg=0x10000000 xflg=0x4 cmp=ci.stoprecent/stub.Main}
+    mActivityComponent=ci.stoprecent/stub.Main
+    autoRemoveRecents=false isPersistable=true activityType=1
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[ActivityRecord{107955602 u0 ci.stoprecent/stub.Main t14}]
+    mRootProcess=ProcessRecord{b7c2951 4984:ci.stoprecent/u0a239}
+    taskId=14 rootTaskId=14
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=128798 (inactive for 9s)
+     isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+    mSelfMovable=0
+    mHandlePackageUpdate=true
+  * Recent #3: Task{b46b4f7 #13 type=standard A=10237:ci.recent}
+    userId=0 effectiveUid=u0a237 mCallingUid=0 mUserSetupComplete=true mCallingPackage=com.android.shell mCallingFeatureId=null
+    affinity=10237:ci.recent
+    intent={flg=0x10000000 xflg=0x4 cmp=ci.recent/stub.Main}
+    mActivityComponent=ci.recent/stub.Main
+    autoRemoveRecents=false isPersistable=true activityType=1
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[ActivityRecord{245940625 u0 ci.recent/stub.Main t13}]
+    mRootProcess=ProcessRecord{118a374 4834:ci.recent/u0a237}
+    taskId=13 rootTaskId=13
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=120701 (inactive for 17s)
+     isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+    mSelfMovable=0
+    mHandlePackageUpdate=true
+
+  Visible recent tasks (most recent first):
+  * RecentTaskInfo #0: 
+    id=15 userId=0 hasTask=true lastActiveTime=131546
+    baseIntent=Intent { flg=0x10000000 cmp=ci.front/stub.Main }
+    baseActivity={ci.front/stub.Main}
+    topActivity={ci.front/stub.Main}
+    realActivity={ci.front/stub.Main}
+    isExcluded=false activityType=standard windowingMode=fullscreen supportsMultiWindow=true
+    taskDescription { colorBackground=#ffededf6 colorPrimary=#ff1a1b20 iconRes=/0 iconBitmap=false resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION minWidth=-1 minHeight=-1 colorBackgroundFloating=#fff1f0f6 }
+     * RecentTaskInfo #1: 
+    id=14 userId=0 hasTask=true lastActiveTime=128798
+    baseIntent=Intent { flg=0x10000000 cmp=ci.stoprecent/stub.Main }
+    baseActivity={ci.stoprecent/stub.Main}
+    topActivity={ci.stoprecent/stub.Main}
+    realActivity={ci.stoprecent/stub.Main}
+    isExcluded=false activityType=standard windowingMode=fullscreen supportsMultiWindow=true
+    taskDescription { colorBackground=#ffededf6 colorPrimary=#ff1a1b20 iconRes=/0 iconBitmap=false resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION minWidth=-1 minHeight=-1 colorBackgroundFloating=#fff1f0f6 }
+     * RecentTaskInfo #2: 
+    id=13 userId=0 hasTask=true lastActiveTime=120701
+    baseIntent=Intent { flg=0x10000000 cmp=ci.recent/stub.Main }
+    baseActivity={ci.recent/stub.Main}
+    topActivity={ci.recent/stub.Main}
+    realActivity={ci.recent/stub.Main}
+    isExcluded=false activityType=standard windowingMode=fullscreen supportsMultiWindow=true
+    taskDescription { colorBackground=#ffededf6 colorPrimary=#ff1a1b20 iconRes=/0 iconBitmap=false resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION minWidth=-1 minHeight=-1 colorBackgroundFloating=#fff1f0f6 }
+   
