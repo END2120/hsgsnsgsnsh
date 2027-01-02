@@ -23,7 +23,7 @@ static socklen_t address(struct sockaddr_un *a) {
     return offsetof(struct sockaddr_un, sun_path) + 1 + strlen(name);
 }
 
-// 指定したプロセスの名前空間で、標準のsuをこのファイルに差し替える
+// 指定したプロセスの名前空間で、/system/xbinごと差し替える。元のディレクトリはアプリから開けない
 static int bind_into(const char *pid) {
     char path[64];
     struct stat st;
@@ -32,7 +32,7 @@ static int bind_into(const char *pid) {
     if (fd < 0) { perror("open ns"); return 1; }
     if (setns(fd, CLONE_NEWNS)) { perror("setns"); return 1; }
     if (stat("/system/xbin/su", &st) == 0 && (st.st_mode & 07777) == 0755) { printf("pid %s: already\n", pid); return 0; }
-    if (mount("/data/local/tmp/su", "/system/xbin/su", 0, MS_BIND, 0)) { perror("mount"); return 1; }
+    if (mount("/data/local/tmp/xbin", "/system/xbin", 0, MS_BIND, 0)) { perror("mount"); return 1; }
     stat("/system/xbin/su", &st);
     printf("pid %s: bound, mode %o\n", pid, st.st_mode & 07777);
     return 0;

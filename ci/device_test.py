@@ -48,7 +48,7 @@ def start_root():
 
 adb("root"); time.sleep(3); adb("wait-for-device")
 sh("setenforce 0")
-adb("push", "out/su", "/data/local/tmp/su", check=True); sh("chmod 755 /data/local/tmp/su")
+adb("push", "out/su", "/data/local/tmp/su", check=True); sh("cd /data/local/tmp && mkdir -p xbin && cp su xbin/su && chmod 755 su xbin xbin/su")
 # アプリはzygoteの名前空間を引き継ぐため、そちらにも差し込む
 def bind(ps): print(sh("; ".join(f"/data/local/tmp/su --bind {p} 2>&1" for p in ps)).strip())
 bind(["1", *sh("pidof zygote64 zygote").split()])
@@ -84,7 +84,7 @@ avail0 = int(re.search(r"MemAvailable:\s*(\d+)", sh("cat /proc/meminfo"))[1])
 # 画面を奪わずに常時管理だけを始める
 print(sh(f"am start-foreground-service -n {PKG}/.MonitorService").strip()); time.sleep(3)
 for p in pids(PKG):
-    print(sh(f"ls -lZ /proc/{p}/root/system/xbin/su; readlink /proc/{p}/ns/mnt /proc/1/ns/mnt; grep xbin /proc/{p}/mountinfo; getenforce"))
+    print(sh(f"ls -ld /proc/{p}/root/system/xbin /proc/{p}/root/system/xbin/su"))
 bind(pids(PKG))
 for _ in range(20):
     time.sleep(5)
