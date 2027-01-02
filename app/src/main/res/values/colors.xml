@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#E8EDF1</color>
+    <color name="surface">#F8FAFB</color>
+    <color name="ink">#14222E</color>
+    <color name="sub">#536675</color>
+    <color name="line">#CDD7DF</color>
+    <color name="on_ink">#F8FAFB</color>
+    <color name="m_system">#8796A3</color>
+    <color name="m_running">#1D5C8C</color>
+    <color name="m_excluded">#3AA79D</color>
+    <color name="m_unneeded">#DB9A00</color>
+    <color name="m_free">#D3DCE3</color>
+    <color name="chip_bg">#123A5A</color>
+</resources>

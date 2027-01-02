@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0F1C27</color>
+    <color name="surface">#192A38</color>
+    <color name="ink">#E6EDF2</color>
+    <color name="sub">#9BADBB</color>
+    <color name="line">#2C4152</color>
+    <color name="on_ink">#0F1C27</color>
+    <color name="m_system">#5F7486</color>
+    <color name="m_running">#4A97D3</color>
+    <color name="m_excluded">#7AD9CC</color>
+    <color name="m_unneeded">#F2B632</color>
+    <color name="m_free">#22374A</color>
+</resources>
