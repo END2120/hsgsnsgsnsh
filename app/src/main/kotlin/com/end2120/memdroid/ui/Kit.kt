@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -68,10 +69,23 @@ fun Context.divider() = View(this).apply {
 }
 
 fun Context.toggle(checked: Boolean) = Switch(this).apply {
+    fun pill(color: Int, w: Int, edge: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(13).toFloat()
+        setSize(dp(w), dp(26))
+        setStroke(dp(3), edge)
+    }
+    trackDrawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_checked), pill(c(R.color.m_running), 46, c(R.color.m_running)))
+        addState(intArrayOf(), pill(c(R.color.m_system), 46, c(R.color.m_system)))
+    }
+    thumbDrawable = pill(-1, 26, 0) // 透明な縁で、つまみを内側に収める
+    trackTintList = null
+    thumbTintList = null
+    switchMinWidth = dp(46)
+    background = null
+    showText = false
     isChecked = checked
-    val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-    trackTintList = ColorStateList(states, intArrayOf(c(R.color.m_running), c(R.color.m_system)))
-    thumbTintList = ColorStateList.valueOf(-1)
 }
 
 /** 見出しと説明、右側に部品を置く1行。 */

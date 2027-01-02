@@ -118,7 +118,12 @@ class HomePage(private val a: MainActivity) : Page {
     override fun render(s: Snapshot) {
         val on = Engine.prefs.realtime
         switch.isChecked = on
-        state.text = if (on) "不要になったアプリを自動で止めています" else "オンにすると、不要なアプリを自動で止めます"
+        state.text = when {
+            !on -> "オンにすると、不要なアプリを自動で止めます"
+            s.root == Root.MISSING -> "root権限を待っています"
+            s.recentsUnreadable -> "停止を見送っています"
+            else -> "不要になったアプリを自動で止めています"
+        }
 
         val problem = when {
             s.root == Root.MISSING ->

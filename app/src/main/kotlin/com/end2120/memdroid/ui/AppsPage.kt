@@ -24,6 +24,7 @@ import com.end2120.memdroid.AppInfo
 import com.end2120.memdroid.AppState
 import com.end2120.memdroid.Engine
 import com.end2120.memdroid.R
+import com.end2120.memdroid.Root
 import com.end2120.memdroid.Snapshot
 import com.end2120.memdroid.core.Rule
 import com.end2120.memdroid.core.Status
@@ -113,7 +114,7 @@ class AppsPage(private val a: MainActivity) : Page {
     private fun ruleName(r: Rule) = when (r) { Rule.AUTO -> "自動"; Rule.EXCLUDE -> "除外"; Rule.STOP -> "常に停止" }
 
     private fun describe(it: Item): String {
-        val s = it.state ?: return "停止中"
+        val s = it.state ?: return if (Engine.snapshot.scanned) "停止中" else "状態は未確認"
         val what = when {
             s.held -> "すぐ復活するため見送り中"
             s.status == Status.SYSTEM -> "端末の動作に必要"
@@ -188,7 +189,8 @@ class AppsPage(private val a: MainActivity) : Page {
             query.isNotEmpty() -> "「$query」に一致するアプリはありません。"
             filter == Filter.EXCLUDED -> "除外したアプリはありません。「すべて」からアプリを選んで追加できます。"
             filter == Filter.STOP -> "常に停止するアプリはありません。「すべて」からアプリを選んで追加できます。"
-            else -> "root権限が許可されると、動作中のアプリが表示されます。"
+            Engine.snapshot.root == Root.MISSING -> "root権限が許可されると、動作中のアプリが表示されます。"
+            else -> "アプリの状態を確認しています"
         }
     }
 

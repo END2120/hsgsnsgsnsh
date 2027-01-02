@@ -28,14 +28,14 @@ def nodes():
         try: return list(ET.fromstring(x).iter("node"))
         except ET.ParseError: time.sleep(1)
     return []
-def find(text, contains=False):
-    for n in nodes():
+def find(text, contains=False, last=False):
+    for n in (reversed(nodes()) if last else nodes()):
         for v in (n.get("text"), n.get("content-desc")):
             if v and (v == text or contains and text in v):
                 l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
                 return (l + r) // 2, (t + b) // 2
-def tap(text, contains=False):
-    p = find(text, contains)
+def tap(text, contains=False, last=False):
+    p = find(text, contains, last)
     if not p: print("見つからない:", text, flush=True); return False
     sh(f"input tap {p[0]} {p[1]}"); time.sleep(1.5); return True
 def home(): sh("input keyevent HOME"); time.sleep(2)
@@ -49,63 +49,81 @@ def start_root():
 adb("root"); time.sleep(3); adb("wait-for-device")
 sh("setenforce 0")
 adb("push", "out/su", "/data/local/tmp/su", check=True); sh("chmod 755 /data/local/tmp/su")
-print(sh("ls -l /system/xbin/su; mount --bind /data/local/tmp/su /system/xbin/su; ls -l /system/xbin/su"))
+# アプリはzygoteの名前空間を引き継ぐため、そちらにも差し込む
+for p in ["1", *sh("pidof zygote64 zygote").split()]: sh(f"nsenter -t {p} -m -- mount --bind /data/local/tmp/su /system/xbin/su")
 start_root()
-sh("settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed")
+sh("settings put global window_animation_scale 0; settings put global transition_animation_scale 0")
+sh("settings put secure immersive_mode_confirmations confirmed; settings put system screen_off_timeout 1800000")
 save("am-compact-help.txt", sh("am help | grep -A12 -i compact"))
 
 adb("install", "-g", "out/Memdroid.apk", check=True)
-for p in ("com.samsung.android.app.tips", "com.samsung.android.app.spage"): adb("install", f"out/{p}.apk", check=True)
-have = sh("pm list packages")
-def pick(*c): return next(p for p in c if f"package:{p}\n" in have)
-RECENT = pick("com.google.android.deskclock", "com.android.deskclock")
-UNNEEDED = pick("com.google.android.calendar", "com.google.android.apps.photos", "com.android.gallery3d")
-EXCLUDED = pick("com.google.android.contacts", "com.android.contacts")
-STOP = pick("com.google.android.youtube", "com.android.chrome", "com.google.android.apps.maps")
-FRONT = "com.android.settings"
+UNNEEDED, EXCLUDED, RECENT, STOP, STOPRECENT, FRONT, PLAYER = ("ci." + x for x in ("unneeded", "excluded", "recent", "stop", "stoprecent", "front", "player"))
+STUBS = (UNNEEDED, EXCLUDED, RECENT, STOP, STOPRECENT, FRONT, PLAYER)
+for p in (*STUBS, "com.samsung.android.app.tips", "com.samsung.android.app.spage"): adb("install", "-g", f"out/{p}.apk", check=True)
+def anon(p): return sum(int(x) for x in re.findall(r"RssAnon:\s*(\d+)", "".join(sh(f"cat /proc/{i}/status") for i in pids(p))))
+def adj(p): return [sh(f"cat /proc/{i}/oom_score_adj").strip() for i in pids(p)]
 
-# 設定を書き込んでから起動する(除外と「常に停止」を1つずつ)
+# 設定を書き込んでから起動する
 uid = re.search(r"uid:(\d+)", sh(f"pm list packages -U {PKG}"))[1]
-xml = f"""<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name="realtime" value="true" /><int name="graceSec" value="0" />
-<set name="exclude"><string>{EXCLUDED}</string></set><set name="stop"><string>{STOP}</string></set></map>"""
-save("prefs.xml", xml); adb("push", "shots/prefs.xml", "/data/local/tmp/p.xml")
 d = f"/data/data/{PKG}/shared_prefs"
-sh(f"mkdir -p {d} && cp /data/local/tmp/p.xml {d}/memdroid.xml && chown -R {uid}:{uid} {d} && chmod 771 {d} && chmod 660 {d}/memdroid.xml && restorecon -R {d}")
+def write_prefs(body):
+    save("prefs.xml", f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>{body}</map>"); adb("push", "shots/prefs.xml", "/data/local/tmp/p.xml")
+    sh(f"mkdir -p {d} && cp /data/local/tmp/p.xml {d}/memdroid.xml && chown -R {uid}:{uid} {d} && chmod 771 {d} && chmod 660 {d}/memdroid.xml && restorecon -R {d}")
+write_prefs(f"""<boolean name="realtime" value="true" /><int name="graceSec" value="0" />
+<set name="exclude"><string>{EXCLUDED}</string></set><set name="stop"><string>{STOP}</string><string>{STOPRECENT}</string></set>""")
 
 print("== 自動で止まるか")
-launch(UNNEEDED, True); home(); launch(EXCLUDED, True); home(); launch(STOP, True); home(); launch(RECENT); home(); launch(FRONT)
-before = {p: pids(p) for p in (UNNEEDED, EXCLUDED, STOP, RECENT, FRONT)}
-print({k: (v, sh(f"cat /proc/{min(v)}/oom_score_adj").strip() if v else None) for k, v in before.items()})
+for p in (UNNEEDED, EXCLUDED, STOP, PLAYER): launch(p, True); home()   # 閉じた(履歴にない)アプリ
+for p in (RECENT, STOPRECENT): launch(p); home()                        # 履歴に残したアプリ
+launch(FRONT)
+before = {p: pids(p) for p in STUBS}
+print({p: (before[p], adj(p), anon(p)) for p in STUBS})
 save("recents.txt", sh("dumpsys activity recents")); save("ps.txt", sh("ps -A -w -o PID,NAME"))
+avail0 = int(re.search(r"MemAvailable:\s*(\d+)", sh("cat /proc/meminfo"))[1])
 # 画面を奪わずに常時管理だけを始める
-sh(f"am start-foreground-service -n {PKG}/.MonitorService"); time.sleep(50)
-after = {p: pids(p) for p in before}
-print(after)
-check("使い終わったアプリが止まる", before[UNNEEDED] and not before[UNNEEDED] & after[UNNEEDED], UNNEEDED)
-check("除外したアプリは残る", before[EXCLUDED] and before[EXCLUDED] <= after[EXCLUDED], EXCLUDED)
-check("履歴にあるアプリは残る", before[RECENT] and before[RECENT] <= after[RECENT], RECENT)
-check("画面に出ているアプリは残る", before[FRONT] and before[FRONT] <= after[FRONT], FRONT)
-check("「常に停止」が強制停止になる", "stopped=true" in sh(f"dumpsys package {STOP} | grep 'User 0:'"), STOP)
-check("使い終わったアプリは通知を受け取れる状態", "stopped=false" in sh(f"dumpsys package {UNNEEDED} | grep 'User 0:'"))
+print(sh(f"am start-foreground-service -n {PKG}/.MonitorService").strip()); time.sleep(50)
+after = {p: pids(p) for p in STUBS}
+print(after, "MemAvailable +%d MB" % ((int(re.search(r"MemAvailable:\s*(\d+)", sh("cat /proc/meminfo"))[1]) - avail0) // 1024))
+def died(p): return bool(before[p]) and not before[p] & after[p]
+def kept(p): return bool(before[p]) and before[p] <= after[p]
+check("閉じたアプリが止まる", died(UNNEEDED))
+check("閉じたアプリは通知を受け取れる状態のまま", "stopped=false" in sh(f"dumpsys package {UNNEEDED} | grep 'User 0:'"))
+check("「常に停止」は強制停止になる", died(STOP) and "stopped=true" in sh(f"dumpsys package {STOP} | grep 'User 0:'"))
+check("除外したアプリは残る", kept(EXCLUDED))
+check("履歴に残したアプリは残る", kept(RECENT))
+check("「常に停止」でも履歴にある間は残る", kept(STOPRECENT))
+check("画面に出ているアプリは残る", kept(FRONT))
+check("再生中のようなアプリは閉じても残る", kept(PLAYER), adj(PLAYER))
 check("サービスが動き続けている", pids(PKG))
 save("meminfo-self.txt", sh(f"dumpsys meminfo {PKG}"))
-save("notification.txt", sh(f"dumpsys notification --noredact | grep -A40 {PKG} | head -60"))
 
+print("== 画面を消したとき")
+launch(UNNEEDED, True); home(); p0 = pids(UNNEEDED); sh("input keyevent SLEEP"); time.sleep(35)
+check("画面オフで整理される", p0 and not p0 & pids(UNNEEDED)); sh("input keyevent WAKEUP; wm dismiss-keyguard"); time.sleep(3)
+
+print("== 履歴に残る起動中アプリの圧縮")
+home()
+p0, a0 = pids(RECENT), anon(RECENT); print(p0, adj(RECENT), a0)
 print("== 画面")
 launch(UNNEEDED, True); home()
-launch(PKG); time.sleep(8); shot("1-home")
-tap("不要なアプリを止める"); time.sleep(1); shot("2-home-after"); time.sleep(6); sh("input swipe 500 1800 500 500"); time.sleep(1); shot("3-home-log")
+launch(PKG); time.sleep(4); shot("1-home")
+tap("不要なアプリを止める"); time.sleep(9); shot("2-home-after")
+a1 = anon(RECENT); print("圧縮:", a0, "->", a1, "KB", pids(RECENT))
+check("起動中のアプリは止めずに圧縮される", p0 and p0 == pids(RECENT) and a1 < a0 * 0.6)
+sh("input swipe 500 1800 500 500"); time.sleep(1); shot("3-home-log")
 tap("アプリ"); time.sleep(5); shot("4-apps")
 tap("すべて"); time.sleep(2); shot("5-apps-all")
 tap("除外"); time.sleep(1); shot("6-apps-excluded")
 n = find("起動したまま", True)
-if n: sh(f"input tap {n[0]} {n[1]}"); time.sleep(1.5); shot("7-rule-dialog"); sh("input keyevent BACK")
+if n: sh(f"input tap {n[0]} {n[1]}"); time.sleep(1.5); shot("7-rule-dialog"); sh("input keyevent BACK"); time.sleep(1)
+tap("すべて"); time.sleep(1); tap(FRONT); tap("常に停止", last=True); time.sleep(4); shot("7b-rule-stop")
+check("「常に停止」で裏での実行も制限される", "ignore" in sh(f"cmd appops get {FRONT} RUN_ANY_IN_BACKGROUND"))
 tap("機能"); time.sleep(3); shot("8-features")
 tap("Galaxy Tips"); shot("9-feature-dialog"); tap("オフにする"); time.sleep(4)
 check("機能をオフにできる", "com.samsung.android.app.tips" in sh("pm list packages -d")); shot("10-feature-off")
 tap("すべて元に戻す"); tap("元に戻す"); time.sleep(5)
 check("すべて元に戻せる", "com.samsung.android.app.tips" not in sh("pm list packages -d"))
-check("「常に停止」の制限も戻る", "ignore" not in sh(f"cmd appops get {STOP} RUN_ANY_IN_BACKGROUND"), sh(f"cmd appops get {STOP} RUN_ANY_IN_BACKGROUND").strip())
+check("「常に停止」の制限も戻る", "ignore" not in sh(f"cmd appops get {FRONT} RUN_ANY_IN_BACKGROUND"))
 tap("設定"); time.sleep(1); shot("11-settings"); sh("input swipe 500 1800 500 300"); time.sleep(1); shot("12-settings-bottom")
 sh("cmd uimode night yes"); time.sleep(4); tap("ホーム"); time.sleep(4); shot("13-home-dark"); tap("アプリ"); time.sleep(4); shot("14-apps-dark")
 sh("cmd uimode night no")
