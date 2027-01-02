@@ -5,6 +5,10 @@ from pathlib import Path
 PKG = "com.end2120.memdroid"
 SHOTS = Path("shots"); SHOTS.mkdir(exist_ok=True)
 results = []
+LOG = open(SHOTS / "result.txt", "w")
+_print = print
+def print(*a, **k):
+    _print(*a, **k); _print(*a, file=LOG, flush=True)
 
 def adb(*a, check=False):
     r = subprocess.run(["adb", *a], capture_output=True, text=True, errors="replace")

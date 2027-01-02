@@ -21,7 +21,7 @@ Galaxy S26向けの常駐型メモリマネージャー。root(KernelSU)が必�
 
 ## ビルド
 
-`main` へpushすると、GitHub Actionsがテスト、ビルド、エミュレーターでの動作確認を行います。
-署名鍵はSecretsの `MEMDROID_KEYSTORE_B64` と `MEMDROID_KEYSTORE_PASSWORD` に入れます。
+`memdroid` ブランチへpushすると、GitHub Actionsがテスト、ビルド、エミュレーターでの動作確認を行い、結果を `memdroid-dist` ブランチへ置きます。
+そこにあるAPKは未署名です。配布用の署名鍵は公開リポジトリに置かず、手元で `ci/sign.py` を使って署名します。
 
 `ci/su.c` はエミュレーター用の代用品で、APKには含まれません。
