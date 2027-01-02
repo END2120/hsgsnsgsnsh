@@ -1,0 +1,94 @@
+pid 1: bound, mode 755
+pid 463: already
+== 自動で止まるか
+{'ci.unneeded': ({'3366'}, ['935'], 48140), 'ci.excluded': ({'3731'}, ['925'], 48280), 'ci.recent': ({'4527'}, ['900'], 157036), 'ci.stop': ({'4136'}, ['915'], 48204), 'ci.stoprecent': ({'4652'}, ['700'], 161396), 'ci.front': ({'4703'}, ['0'], 161204), 'ci.player': ({'4333'}, ['200'], 161304)}
+Starting service: Intent { cmp=com.end2120.memdroid/.MonitorService }
+drwxr-xr-x 2 root root    4096 2027-01-02 13:20 /proc/4975/root/system/xbin
+-rwxr-xr-x 1 root root 8956224 2027-01-02 13:20 /proc/4975/root/system/xbin/su
+
+pid 4975: already
+{'ci.unneeded': set(), 'ci.excluded': {'3731'}, 'ci.recent': {'4527'}, 'ci.stop': set(), 'ci.stoprecent': {'4652'}, 'ci.front': {'4703'}, 'ci.player': {'4333'}} MemAvailable +133 MB
+OK  閉じたアプリが止まる 
+OK  閉じたアプリは通知を受け取れる状態のまま 
+OK  「常に停止」は強制停止になる 
+OK  除外したアプリは残る 
+OK  履歴に残したアプリは残る 
+OK  「常に停止」でも履歴にある間は残る 
+OK  画面に出ているアプリは残る 
+OK  再生中のようなアプリは閉じても残る ['200']
+OK  サービスが動き続けている 
+    TIME+    RSS NAME                       
+  0:00.09 115484 com.end2120.memdroid
+
+--------- beginning of main
+01-02 13:21:25.467  4975  4987 I Memdroid: root=true
+01-02 13:21:25.674  4975  4987 D Memdroid: scan 206ms, 385 procs, 54 apps, recents=3
+01-02 13:21:27.429  4975  4987 D Memdroid: scan 122ms, 382 procs, 51 apps, recents=3
+01-02 13:21:27.429  4975  4987 I Memdroid: stopped[自動] freedKb=99082 availKb 1536708->1559632 3/3 com.google.android.tts,ci.unneeded,ci.stop
+01-02 13:21:57.611  4975  4987 D Memdroid: scan 60ms, 382 procs, 51 apps, recents=3
+
+== 画面を消したとき
+OK  画面オフで整理される 
+== 画面
+{'5706'} ['700'] 160372
+圧縮: 160372 -> 47476 KB {'5706'}
+OK  起動中のアプリは止めずに圧縮される 
+OK  「常に停止」で裏での実行も制限される 
+OK  機能をオフにできる 
+OK  すべて元に戻せる 
+OK  「常に停止」の制限も戻る 
+== rootが使えないとき
+pid 6763: already
+OK  rootがなくても落ちない 
+OK  rootがないことを知らせる 
+OK  rootが戻ると自動で再開する 
+01-02 13:21:25.467 I/Memdroid( 4975): root=true
+01-02 13:21:25.674 D/Memdroid( 4975): scan 206ms, 385 procs, 54 apps, recents=3
+01-02 13:21:27.429 D/Memdroid( 4975): scan 122ms, 382 procs, 51 apps, recents=3
+01-02 13:21:27.429 I/Memdroid( 4975): stopped[自動] freedKb=99082 availKb 1536708->1559632 3/3 com.google.android.tts,ci.unneeded,ci.stop
+01-02 13:21:57.611 D/Memdroid( 4975): scan 60ms, 382 procs, 51 apps, recents=3
+01-02 13:22:27.807 D/Memdroid( 4975): scan 58ms, 384 procs, 52 apps, recents=3
+01-02 13:22:29.086 D/Memdroid( 4975): scan 60ms, 383 procs, 51 apps, recents=3
+01-02 13:22:29.086 I/Memdroid( 4975): stopped[自動] freedKb=113710 availKb 1628484->1851932 1/1 ci.unneeded
+01-02 13:22:46.126 D/Memdroid( 4975): scan 61ms, 383 procs, 51 apps, recents=3
+01-02 13:22:47.417 D/Memdroid( 4975): scan 71ms, 382 procs, 50 apps, recents=3
+01-02 13:22:47.417 I/Memdroid( 4975): stopped[画面オフ] freedKb=37772 availKb 1851932->1990884 1/1 com.google.android.settings.intelligence
+01-02 13:23:16.132 D/Memdroid( 4975): scan 587ms, 385 procs, 51 apps, recents=4
+01-02 13:23:17.414 D/Memdroid( 4975): scan 61ms, 381 procs, 50 apps, recents=4
+01-02 13:23:17.414 I/Memdroid( 4975): stopped[自動] freedKb=109458 availKb 1837004->1937860 1/1 ci.unneeded
+01-02 13:23:23.531 D/Memdroid( 4975): scan 100ms, 381 procs, 50 apps, recents=4
+01-02 13:23:25.737 D/Memdroid( 4975): scan 119ms, 381 procs, 50 apps, recents=4
+01-02 13:23:28.493 D/Memdroid( 4975): scan 68ms, 351 procs, 20 apps, recents=4
+01-02 13:23:28.493 I/Memdroid( 4975): stopped[手動] freedKb=106753 availKb 1936652->2092296 31/31 com.google.android.photopicker,com.android.printspooler,com.google.android.federatedcompute,com.google.android.adservices.api,com.android.carrierconfig,com.google.android.packageinstaller,com.google.android.googlesdksetup,com.android.providers.calendar,com.google.android.partnersetup,com.android.externalstorage,com.google.android.ondevicepersonalization.services,com.google.android.healthconnect.controller,com.android.chrome,com.android.devicediagnostics,com.android.managedprovisioning,com.google.android.rkpdapp,com.google.android.apps.safetyhub,com.android.carrierdefaultapp,com.android.cellbroadcastreceiver,com.google.android.marvin.talkback,com.google.android.projection.gearhead,com.google.android.cellbroadcastreceiver,com.android.camera2,com.google.android.documentsui,com.android.imsserviceentitlement,com.google.android.apps.wallpaper,com.google.android.accessibility.switchaccess,com.google.android.onetimeinitializer,com.google.android.as.oss,com.android.traceur,com.google.android.configupdater
+01-02 13:23:31.022 I/Memdroid( 4975): compacted 1 procs savedKb=75379
+01-02 13:23:34.111 D/Memdroid( 4975): scan 78ms, 351 procs, 20 apps, recents=4
+01-02 13:23:40.300 D/Memdroid( 4975): scan 168ms, 352 procs, 21 apps, recents=4
+01-02 13:23:46.439 D/Memdroid( 4975): scan 109ms, 353 procs, 21 apps, recents=4
+01-02 13:23:47.763 D/Memdroid( 4975): scan 64ms, 352 procs, 20 apps, recents=4
+01-02 13:23:47.763 I/Memdroid( 4975): stopped[自動] freedKb=30622 availKb 2128564->2128488 1/1 com.google.android.apps.photos
+01-02 13:23:53.936 D/Memdroid( 4975): scan 142ms, 352 procs, 20 apps, recents=4
+01-02 13:24:00.088 D/Memdroid( 4975): scan 125ms, 351 procs, 20 apps, recents=4
+01-02 13:24:06.283 D/Memdroid( 4975): scan 166ms, 351 procs, 20 apps, recents=4
+01-02 13:24:12.414 D/Memdroid( 4975): scan 115ms, 352 procs, 20 apps, recents=4
+01-02 13:24:13.725 D/Memdroid( 4975): scan 129ms, 351 procs, 20 apps, recents=4
+01-02 13:24:19.834 D/Memdroid( 4975): scan 89ms, 352 procs, 20 apps, recents=4
+01-02 13:24:25.940 D/Memdroid( 4975): scan 74ms, 351 procs, 20 apps, recents=4
+01-02 13:24:32.119 D/Memdroid( 4975): scan 157ms, 352 procs, 20 apps, recents=4
+01-02 13:24:35.202 D/Memdroid( 4975): scan 81ms, 351 procs, 20 apps, recents=4
+01-02 13:24:41.345 D/Memdroid( 4975): scan 114ms, 351 procs, 20 apps, recents=4
+01-02 13:24:44.248 D/Memdroid( 4975): scan 281ms, 351 procs, 20 apps, recents=4
+01-02 13:24:50.420 D/Memdroid( 4975): scan 156ms, 352 procs, 21 apps, recents=4
+01-02 13:24:56.584 D/Memdroid( 4975): scan 152ms, 334 procs, 21 apps, recents=4
+01-02 13:25:02.978 D/Memdroid( 4975): scan 114ms, 334 procs, 21 apps, recents=4
+01-02 13:25:09.089 D/Memdroid( 4975): scan 79ms, 335 procs, 21 apps, recents=4
+01-02 13:25:15.214 D/Memdroid( 4975): scan 100ms, 334 procs, 21 apps, recents=4
+01-02 13:25:21.940 I/Memdroid( 6763): su not available: /system/bin/su (Cannot run program "/system/bin/su": error=2, No such file or directory)
+01-02 13:25:21.946 W/Memdroid( 6763): root shell lost: write failed: EPIPE (Broken pipe)
+01-02 13:25:21.946 I/Memdroid( 6763): root=false
+01-02 13:25:34.008 I/Memdroid( 6763): root=true
+01-02 13:25:34.217 D/Memdroid( 6763): scan 209ms, 333 procs, 21 apps, recents=4
+01-02 13:25:40.303 D/Memdroid( 6763): scan 72ms, 333 procs, 21 apps, recents=4
+01-02 13:25:46.412 D/Memdroid( 6763): scan 78ms, 332 procs, 21 apps, recents=4
+OK  クラッシュなし []
+OK  停止処理のエラーなし 
+20/20
